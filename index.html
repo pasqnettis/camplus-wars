@@ -413,7 +413,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v30</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v31</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -2278,7 +2278,7 @@ const CHARS = [
   { name: 'Pasquy', base: 'Toxic fart', cd: 12, special: 'Carbonara', time: 20, about: ['A thick wall of gas: no one sees, others choke, you heal', 'Three plates that explode near enemies'], c: 0xffd25a },
   { name: 'Fede Zeta', base: 'Turbo sprint', cd: 9, special: 'Scratch card', time: 5.75, about: ['Blazing speed that hurts whoever you touch', '85% chance to win: immortal, endless ammo'], c: 0x62ff8e },
   { name: 'Daddy il Presidente', base: 'Toxic vape', cd: 12, special: 'Business call', time: 14, about: ['A toxic cloud that moves with you for 5 s', 'Pick up to three missile strikes on a map'], c: 0xc79bff },
-  { name: 'Franco', base: 'Harassment', cd: 12, special: 'Esplosioni di allegria', time: 6, about: ['Teleport 5 metres behind someone in your view', 'Sings off-key: everyone within 9 metres covers their ears and can’t use weapons'], c: 0xffa0a8 }];
+  { name: 'Franco', base: 'Harassment', cd: 10, special: 'Esplosioni di allegria', time: 6, about: ['Teleport 5 metres behind someone in your view', 'Sings off-key: everyone within 9 metres covers their ears and can’t use weapons'], c: 0xffa0a8 }];
 const ABN = ['polenta cannon', 'ogre', 'Picci', 'food theft', 'bionic dash', 'toxic fart', 'explosive carbonara', 'turbo sprint', 'toxic vape', 'business call'];
 const AB = 40, weaponName = i => GUNS[i] ? GUNS[i].name : ABN[i - AB] || 'something odd';
 const hero = { map: 0, big: 0, ch: 0, hitW: -1, picShots: 0 };
@@ -2683,7 +2683,7 @@ function stepDavide(dt) {
 }
 
 // ---- Franco
-const WARP_T = .55, SONG_R = 9, SONG_HEX = 0xff8a9a, singing = () => hero.ch === 7 && state.spT > 0 && state.dead <= 0;
+const WARP_T = .7, SONG_R = 9, SONG_HEX = 0xff8a9a, singing = () => hero.ch === 7 && state.spT > 0 && state.dead <= 0;
 // where to appear: 5 m behind them, or as close to that as the room allows; always somewhere they could walk to
 function spotBehind(x, z, y, yaw) {
   const gy = Math.max(-3, groundUnder(x, z, y, 0)); if (y - gy < 3.5) y = gy; buildFlow([[x, z, y]]); state.flowT = 0; const bx = Math.sin(yaw), bz = Math.cos(yaw);
@@ -3713,7 +3713,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 30, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 31, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
