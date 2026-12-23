@@ -372,7 +372,7 @@
       <div class="keys" id="keysKb">
         <b>WASD</b><span>Move</span>
         <b>Click</b><span>Shoot</span>
-        <b>Shift</b><span>Sprint</span>
+        <b>Shift</b><span>Crouch (hold)</span>
         <b>Space</b><span>Jump</span>
         <b>E</b><span>Use medkit</span>
         <b>R</b><span>Reload</span>
@@ -398,9 +398,9 @@
         <b>D-pad ←</b><span>Previous weapon</span>
         <b>L1</b><span>Throw grenade</span>
         <b>R1</b><span>Throw smoke</span>
-        <b>L3</b><span>Run (stays on while you move)</span>
+        <b>R3</b><span>Crouch (on or off)</span>
         <b>△</b><span>Use medkit</span>
-        <b>R3</b><span>Basic ability</span>
+        <b>L3</b><span>Basic ability</span>
         <b>D-pad ↓</b><span>Special ability</span>
         <b>Options</b><span>Pause</span>
       </div>
@@ -2241,11 +2241,11 @@ function drawMinimap() {
 // Everyone picks a character. The basic ability (F) comes back after a few seconds; the special (X) charges with time and damage dealt.
 const CHARS = [
   { name: 'Il Doc', base: 'Bionic dash', cd: 5, special: 'Polenta cannon', time: 15, about: ['Bionic knee: dash through anything', 'Five sticky shots that slow enemies'], c: 0xffc83a },
-  { name: 'Pippetta', base: 'Food theft', cd: 9, special: 'Ogre', time: 12, about: ['Steal a snack: hurt them, heal you', 'Huge jumps that crush what’s below'], c: 0xb08cff },
-  { name: 'Lucky Luciano', base: 'Doomscroll', cd: 10, special: 'Picci', time: 20, about: ['Stuns everyone who can see you up close', 'A robot friend who shoots for you'], c: 0xff6fb5 },
+  { name: 'Pippetta', base: 'Food theft', cd: 9, special: 'Ogre', time: 12, about: ['Steal a snack and half a magazine: hurt them, heal you', 'Huge jumps that crush what’s below'], c: 0xb08cff },
+  { name: 'Lucky Luciano', base: 'Doomscroll', cd: 10, special: 'Picci', time: 20, about: ['Stuns everyone close by, even through walls', 'A robot friend who shoots for you, until someone shoots it down'], c: 0xff6fb5 },
   { name: 'Emilio', base: 'Helicopter', cd: 6, special: 'Cold beer', time: 15, about: ['Blades on the belt: a high, fast leap', 'No reloading, +25% damage, kills refill you to 125 health'], c: 0xffb01e },
-  { name: 'Pasquy', base: 'Toxic fart', cd: 12, special: 'Carbonara', time: 20, about: ['A thick wall of gas: no one sees, all choke', 'Three plates that explode near enemies'], c: 0xffd25a },
-  { name: 'Fede Zeta', base: 'Turbo sprint', cd: 9, special: 'Scratch card', time: 5, about: ['Blazing speed that hurts whoever you touch', '85% chance to win: immortal, endless ammo'], c: 0x62ff8e },
+  { name: 'Pasquy', base: 'Toxic fart', cd: 12, special: 'Carbonara', time: 20, about: ['A thick wall of gas: no one sees, others choke, you heal', 'Three plates that explode near enemies'], c: 0xffd25a },
+  { name: 'Fede Zeta', base: 'Turbo sprint', cd: 9, special: 'Scratch card', time: 5.75, about: ['Blazing speed that hurts whoever you touch', '85% chance to win: immortal, endless ammo'], c: 0x62ff8e },
   { name: 'Daddy il Presidente', base: 'Toxic vape', cd: 12, special: 'Business call', time: 14, about: ['A toxic cloud that moves with you for 5 s', 'Pick up to three missile strikes on a map'], c: 0xc79bff }];
 const ABN = ['polenta cannon', 'ogre', 'Picci', 'food theft', 'bionic dash', 'toxic fart', 'explosive carbonara', 'turbo sprint', 'toxic vape', 'business call'];
 const AB = 40, weaponName = i => GUNS[i] ? GUNS[i].name : ABN[i - AB] || 'something odd';
@@ -2350,8 +2350,21 @@ function movePicci(m, x, y, z, target, dt) {
   const u = m.userData; if (!m.visible) { m.visible = true; m.position.set(x, y, z); column(x, y - 1.2, z, 0xff6fb5); ring({ x, y: y - 1.2, z }, 1.8, 0xff6fb5, .5); }
   u.t += dt; const k = 1 - Math.exp(-dt * 6); m.position.x += (x - m.position.x) * k; m.position.z += (z - m.position.z) * k; m.position.y += (y + Math.sin(u.t * 2.6) * .09 - m.position.y) * k;
   if (target) { let d = Math.atan2(target.x - m.position.x, target.z - m.position.z) - m.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); m.rotation.y += d * Math.min(1, dt * 12); }
-  m.rotation.z = Math.sin(u.t * 1.7) * .06;
+  m.rotation.z = Math.sin(u.t * 1.7) * .06; u.fl = Math.max(0, (u.fl || 0) - dt); m.material.emissive.setHex(u.fl > 0 ? 0xffffff : 0);
 }
+const PIC_HP = 75, picAcc = new Map(), myPic = () => hero.ch === 2 && state.spT > 0 && state.dead <= 0 && picci.visible ? picci : null;
+const picOf = id => { if (id === NET.me) return myPic(); const p = NET.peers.get(id); return p && p.ch === 2 && p.sp && !p.dead && p.pic && p.pic.visible ? p.pic : null; };
+function hitPicci(id, d) {   // hurt somebody else's robot (or one of the bots')
+  const m = picOf(id); if (!m || !(d > 0)) return; m.userData.fl = .09; burst(m.position, 'arc', 3, 4);
+  if (id === NET.me) hurtPicci(d); else if (myBot(id)) botPicci(id, d); else picAcc.set(id, (picAcc.get(id) || 0) + d);
+}
+function picsNear(p, r, dmg) { if (NET.dm) for (const q of NET.peers.values()) { const m = q.ch === 2 && picOf(q.id); if (!m) continue; const d = m.position.distanceTo(p); if (d < r && segLOS(p.x, p.y + .2, p.z, m.position.x, m.position.y, m.position.z)) hitPicci(q.id, dmg * (1 - d / r * .5)); } }
+function picciBreaks(p) { burst(p, 'fire', 14, 9); burst(p, 'arc', 12, 7); shock(p, 2.2); sfx('smack', 0, p); sfx('clink', 0, p); }
+function hurtPicci(d) {
+  if (!(d > 0) || !myPic() || state.safe > 0) return; hero.picHp -= d; picci.userData.fl = .09; sfx('clink', 0, picci.position); if (hero.picHp > 0) return;
+  picciBreaks(picci.position); picci.visible = false; endSpecial(); state.note = 'Picci was destroyed'; state.noteT = 2.2; updateHUD();
+}
+function botPicci(id, d) { const b = BOT.sims.get(id); if (!b || b.spT <= 0 || b.safe > 0) return; b.picHp -= d; if (b.picHp <= 0) { const m = picOf(id); if (m) picciBreaks(m.position); b.spT = 0; } }
 function picciShot(m, to) { const c = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y), x = m.position.x + c * .28 + s * .3, z = m.position.z - s * .28 + c * .3, y = m.position.y + .12; beam(x, y, z, to.x, to.y, to.z, .03, PICCOL, .12); burst(to, 'flesh', 2, 4); }
 const PICCOL = hot(0xff6fb5, 3.4), picci = makePicci();
 
@@ -2389,6 +2402,7 @@ function lobPolenta(o, v, ghost, owner) { const b = blobs.find(q => !q.alive); i
 function areaHit(p, r, dmg, stun, code) {
   let any = false;
   withHit(code, () => { for (const e of [...enemies]) { if (e.dying) continue; const d = Math.hypot(e.pos.x - p.x, (e.y + 1 - p.y) * .8, e.pos.z - p.z); if (d > r || !segLOS(p.x, p.y + .3, p.z, e.pos.x, e.y + 1, e.pos.z)) continue; if (stun) stunFoe(e, stun, stun * .4); damageEnemy(e, dmg * (1 - d / r * .5), false); any = true; } });
+  picsNear(p, r, dmg * .6);
   if (any) hitFeedback(1);
 }
 function splat(b) {
@@ -2449,11 +2463,13 @@ function stepMines(dt) {
     if (q.on && q.armed && q.owner && myBot(q.owner)) { const b = BOT.sims.get(q.owner); if (botFoes(b).some(t => Math.abs(t.y - p.y) < 1.7 && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) < 2.7)) { const x = p.x, y = p.y, z = p.z; botEv(b, 'c', q.id, r2(x), r2(y), r2(z)); botArea(b, x, y + .35, z, 5, 114, .5, AB + 6, true); } }
   }
 }
+const GAS_HEAL = 10;   // health a second for whoever made the cloud
 function stepClouds(dt) {
   let choking = false;
   for (const c of clouds) {
     if (c.life <= 0 || !c.tox || c.r < 1.2) continue; const inside = (x, y, z) => Math.abs(y - c.y) < 2.6 && Math.hypot(x - c.x, z - c.z) < c.r * .95;
     if (c.ghost) { botGas(c, dt); if (NET.dm && state.dead <= 0 && inside(player.pos.x, player.y, player.pos.z)) choking = true; continue; }
+    if (state.dead <= 0 && !state.over && player.hp > 0 && player.hp < maxHp() && inside(player.pos.x, player.y, player.pos.z)) { const was = Math.ceil(player.hp); player.hp = Math.min(maxHp(), player.hp + GAS_HEAL * dt); if (Math.ceil(player.hp) !== was) updateHUD(); state.note = 'Breathing in: healing'; state.noteT = .3; }
     c.tk -= dt; if (c.tk <= 0) { c.tk = .5; let any = false; withHit(AB + 5, () => { for (const e of [...enemies]) if (!e.dying && inside(e.pos.x, e.y, e.pos.z)) { damageEnemy(e, 14, false); any = true; } }); if (any) hitFeedback(1); }
   }
   $('gasfx').classList.toggle('on', choking); if (choking) { hero.cough = (hero.cough || 0) - dt; if (hero.cough <= 0) { hero.cough = 1.1; sfx('cough'); } }
@@ -2564,6 +2580,7 @@ const indoors = (x, z, y) => surfaceAt(x, z, 60, .3) - y > 2;
 function strikeHit(q) {
   const p = new THREE.Vector3(q.x, q.y + 1, q.z), roofed = q.floors.length > 0; let any = false;
   withHit(AB + 9, () => { for (const e of [...enemies]) { if (e.dying) continue; const h = Math.hypot(e.pos.x - q.x, e.pos.z - q.z); if (h > STRIKE_R) continue; const in_ = roofed && indoors(e.pos.x, e.pos.z, e.y), d = in_ ? h : Math.hypot(h, (e.y - q.y) * .8); if (d > STRIKE_R || !in_ && !segLOS(p.x, p.y, p.z, e.pos.x, e.y + 1, e.pos.z)) continue; damageEnemy(e, 200 * (1 - d / STRIKE_R * .65), false); any = true; } });
+  picsNear(p, STRIKE_R, 120);
   if (any) hitFeedback(1);
 }
 const STRIKECOL = hot(0xff2a34, 2.2), FLAMECOL = hot(0xff9a3a, 2.4);
@@ -2620,7 +2637,7 @@ function stepDavide(dt) {
 const _ab = new THREE.Vector3();
 function doDashFx(x, y, z, dx, dz) { for (let k = 0; k < 6; k++) { const o = (Math.random() - .5) * .7, h = .25 + Math.random() * .9; beam(x - dz * o, y + h, z + dx * o, x + dx * 7.5 - dz * o, y + h, z + dz * 7.5 + dx * o, .025, DASHCOL, .3 + Math.random() * .2); } ring({ x, y, z }, 1.7, 0x2ff0dc, .35); }
 const DASHCOL = hot(0x2ff0dc, 2.6);
-function doScrollFx(x, y, z, col) { for (let k = 0; k < 3; k++) setTimeout(() => { ring({ x, y: y + k * .5, z }, 9.5, [0xff2f6e, 0x2ff0dc, 0xffb01e][k], .6); }, k * 110); _ab.set(x, y + 1.2, z); burst(_ab, 'void', 6, 12); shock(_ab, 4); sfx('scroll', 0, _ab); }
+function doScrollFx(x, y, z, col) { for (let k = 0; k < 3; k++) setTimeout(() => { ring({ x, y: y + k * .5, z }, 9, [0xff2f6e, 0x2ff0dc, 0xffb01e][k], .6); }, k * 110); _ab.set(x, y + 1.2, z); burst(_ab, 'void', 6, 12); shock(_ab, 4); sfx('scroll', 0, _ab); }
 function doSlamFx(x, y, z) { _ab.set(x, y + .3, z); burst(_ab, 'wall', 23, 12); ring({ x, y, z }, 7, 0xb08cff, .5); ring({ x, y, z }, 4.5, 0xffffff, .35); shock(_ab, 5.5); sfx('boom', 0, _ab); const d = Math.hypot(x - player.pos.x, z - player.pos.z); state.shake = Math.max(state.shake, Math.max(0, .8 - d / 25)); }
 function useBase() {
   if (state.dead > 0 || state.stun > 0) return; const C = CHARS[hero.ch], P = player.pos;
@@ -2635,7 +2652,7 @@ function useBase() {
     const at = []; withHit(AB + 3, () => got.forEach(e => { at.push(r2(e.pos.x), r2(e.y + 1.2), r2(e.pos.z)); throwSnack(e.pos.x, e.y + 1.2, e.pos.z, null); damageEnemy(e, 45, false); }));
     player.hp = Math.min(maxHp(), player.hp + 10 + got.length * 12); ev('b', 1, ...at); hitFeedback(1); sfx('steal'); setTimeout(() => sfx('munch'), 430);
   } else if (hero.ch === 2) {
-    doScrollFx(P.x, player.y, P.z); state.phoneT = 1.1; let n = 0; for (const e of enemies) if (!e.dying && Math.hypot(e.pos.x - P.x, (e.y - player.y) * 1.5, e.pos.z - P.z) < 9 && segLOS(P.x, player.y + 1.5, P.z, e.pos.x, e.y + 1.4, e.pos.z)) { stunFoe(e, 3, .8); n++; } if (n) hitFeedback(1); ev('b', 2, r2(P.x), r2(player.y), r2(P.z));
+    doScrollFx(P.x, player.y, P.z); state.phoneT = 1.1; let n = 0; for (const e of enemies) if (!e.dying && Math.hypot(e.pos.x - P.x, e.y - player.y, e.pos.z - P.z) < 9) { stunFoe(e, 3, .8); n++; } if (n) hitFeedback(1); ev('b', 2, r2(P.x), r2(player.y), r2(P.z));
   } else if (hero.ch === 3) {
     state.rotor = 1.7; state.crouchLock = false; player.y += .02; player.vy = 11.5; state.onGround = false; state.airT = .01; state.runFx = 1.7; doRotorFx(P.x, player.y, P.z); ev('b', 4, r2(P.x), r2(player.y), r2(P.z)); rumble(.7, 1, 500);
   } else if (hero.ch === 5) {
@@ -2653,7 +2670,7 @@ function useSpecial() {
   if (hero.ch === 6) { state.charge = 0; state.spT = CHARS[6].time; state.pol = 3; state.callT = 1; state.reloading = 0; state.clickT = 0; sfx('ringtone'); showBanner('Business call', 'Choose where the missiles land'); bannerT = 1; updateHUD(); return; }
   if (hero.ch === 5) { state.charge = 0; state.scratchT = 1.9; state.cardWin = Math.random() < WIN_P; state.cardSy = [['7', '3', '7'], ['7', '7', '4'], ['2', '7', '7'], ['9', '5', '7']][Math.random() * 4 | 0]; paintCard(0); sfx('scratch'); return; }
   const C = CHARS[hero.ch], P = player.pos; state.charge = 0; state.spT = C.time; state.airT = 0; state.reloading = 0; showBanner(C.special, ['Fire to launch', 'Jump to crush, fire to punch', 'Picci has your back', 'No reloading, harder hits', 'Fire to throw a plate'][hero.ch]); bannerT = 1.4; if (hero.ch === 0 || hero.ch === 4) sfx('unlock');
-  if (hero.ch === 0) { state.pol = 5; state.fireCd = .4; } else if (hero.ch === 1) { player.hp = Math.min(maxHp(), player.hp + 40); column(P.x, player.y, P.z, 0xb08cff); burst(_ab.set(P.x, player.y + 1, P.z), 'void', 20, 8); sfx('ogre'); } else if (hero.ch === 3) { state.drinkT = 1.15; state.ammo = GUNS.map(g => g.mag); player.hp += 25; sfx('beer'); } else if (hero.ch === 4) { state.pol = 3; state.fireCd = .4; } else { hero.picT = .8; sfx('picci'); }
+  if (hero.ch === 0) { state.pol = 5; state.fireCd = .4; } else if (hero.ch === 1) { player.hp = Math.min(maxHp(), player.hp + 40); column(P.x, player.y, P.z, 0xb08cff); burst(_ab.set(P.x, player.y + 1, P.z), 'void', 20, 8); sfx('ogre'); } else if (hero.ch === 3) { state.drinkT = 1.15; state.ammo = GUNS.map(g => g.mag); player.hp += 25; sfx('beer'); } else if (hero.ch === 4) { state.pol = 3; state.fireCd = .4; } else { hero.picT = .8; hero.picHp = PIC_HP; sfx('picci'); }
   updateHUD();
 }
 function endSpecial() { if (state.spT <= 0 && !state.pol) return; if (hero.ch === 1) column(player.pos.x, player.y, player.pos.z, 0xb08cff); state.spT = 0; state.pol = 0; state.callT = 0; closeTac(); if (hero.ch === 3) player.hp = Math.min(100, player.hp); if (hero.ch === 3 || hero.ch === 5) updateHUD(); if (picci.visible) { burst(picci.position, 'arc', 8, 5); picci.visible = false; } }
@@ -2712,7 +2729,7 @@ function clearAbilities() { for (const o of dirs) { o.t = 0; o.e.style.opacity =
 let abKey = '';
 function drawAbil() {
   const C = CHARS[hero.ch], rdy = state.abCd <= 0, act = state.spT > 0, full = state.charge >= 100;
-  let a = rdy ? 'Ready' : Math.ceil(state.abCd) + ' s', b = act ? (state.pol ? state.pol + ' left' : Math.ceil(state.spT) + ' s') : full ? 'Ready' : Math.floor(state.charge) + '%';
+  let a = rdy ? 'Ready' : Math.ceil(state.abCd) + ' s', b = act ? (state.pol ? state.pol + ' left' : Math.ceil(state.spT) + ' s' + (hero.ch === 2 ? ', ' + Math.max(0, Math.ceil(hero.picHp)) + ' hp' : '')) : full ? 'Ready' : Math.floor(state.charge) + '%';
   $('abA').style.setProperty('--f', rdy ? 1 : 1 - state.abCd / C.cd); $('abB').style.setProperty('--f', act ? state.spT / C.time : state.charge / 100);
   if (state.scratchT > .6) b = 'Scratching';
   const k = [hero.ch, a, b, rdy, act, full].join(); if (k === abKey) return; abKey = k; $('abAn').textContent = C.base; $('abAs').textContent = a; $('abBn').textContent = C.special; $('abBs').textContent = b; $('abA').classList.toggle('ready', rdy); $('abB').classList.toggle('ready', full || act);
@@ -3192,14 +3209,15 @@ function farBomb() { if (curMap !== 1) return; boomSky = 1; state.shake = 1; if 
 ANIM.push(() => { if (curMap !== 1 || (boomSky <= 0 && !U.uBoom.value)) return; boomSky = Math.max(0, boomSky - .012); U.uBoom.value = (CALM ? .3 : 1) * boomSky * boomSky; hemi.intensity = MAPS[1].hemi[2] * (1 + U.uBoom.value * 1.8); });
 
 const mapPics = [];
-function takeMapPics() {
+function takeMapPics(id = 0) {
+  if (id >= MAPS.length) return; if (state.running || NET.on) { setTimeout(() => takeMapPics(id), 1500); return; }
   const keep = curMap, w = 360, h = 150, S = 2, rt = new THREE.WebGLRenderTarget(w * S, h * S), cam = new THREE.PerspectiveCamera(58, w / h, .1, 200), buf = new Uint8Array(w * h * S * S * 4), y0 = skyGroup.position.clone(); cam.rotation.order = 'YXZ'; const on = U.uRefOn.value; U.uRefOn.value = 0;
-  for (const id of MAPS.keys()) {
+  {
     setMap(id); if (id === 3) { cam.position.set(20, 9, 84); cam.rotation.set(-.12, -.92, 0); } else if (id === 2) { cam.position.set(32, 6, 84); cam.rotation.set(-.06, -.72, 0); } else if (id) { cam.position.set(38, 11, 88); cam.rotation.set(-.2, -.7, 0); } else { cam.position.set(82, 9, 46); cam.rotation.set(-.08, 2.05, 0); }
     skyGroup.position.set(cam.position.x, 0, cam.position.z); updateSun(60, 60); const g = gunModels.map(m => m.visible); gunModels.forEach(m => { m.visible = false; }); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, w * S, h * S, buf); gunModels.forEach((m, i) => { m.visible = g[i]; });
     const big = document.createElement('canvas'), cv = document.createElement('canvas'); big.width = w * S; big.height = h * S; cv.width = w; cv.height = h; for (let i = 3; i < buf.length; i += 4) buf[i] = 255; big.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), w * S, h * S), 0, 0); const x = cv.getContext('2d'); x.translate(0, h); x.scale(1, -1); x.drawImage(big, 0, 0, w, h); mapPics[id] = cv.toDataURL('image/jpeg', .85);
   }
-  renderer.setRenderTarget(null); rt.dispose(); U.uRefOn.value = on; skyGroup.position.copy(y0); setMap(keep); drawMaps();
+  renderer.setRenderTarget(null); rt.dispose(); U.uRefOn.value = on; skyGroup.position.copy(y0); setMap(keep); drawMaps(); setTimeout(() => takeMapPics(id + 1), 350);
 }
 function drawMaps() {
   const el = $('maps'); if (!el) return; const lock = NET.on && !NET.lead, now = NET.on ? curMap : hero.map;
@@ -3307,7 +3325,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 17, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 18, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
@@ -3350,12 +3368,28 @@ function drawTag(s, txt, col) {
   const u = s.userData; if (u.txt === txt) return; u.txt = txt;
   const g = u.c.getContext('2d'); g.clearRect(0, 0, 384, 72); g.font = "800 38px Anybody, 'Arial Narrow', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,14,18,.85)'; g.strokeText(txt, 192, 38, 370); g.fillStyle = hexs(col); g.fillText(txt, 192, 38, 370); u.t.needsUpdate = true;
 }
+// cut a one-piece leg at the knee
+function kneeOf(geo) {
+  if (geo.userData.knee) return geo.userData.knee; const pos = geo.attributes.position, top = [], low = [], foot = []; for (let i = 0; i < pos.count; i += 3) { const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3; (y > -.41 ? top : y > -.745 ? low : foot).push(i, i + 1, i + 2); }
+  const cut = (idx, up) => { const g = new THREE.BufferGeometry(); for (const n in geo.attributes) { const a = geo.attributes[n], z = a.itemSize, o = new Float32Array(idx.length * z); idx.forEach((v, k) => { for (let c = 0; c < z; c++) o[k * z + c] = a.array[v * z + c] + (n === 'position' && c === 1 ? up : 0); }); g.setAttribute(n, new THREE.BufferAttribute(o, z)); } return g; };
+  return (geo.userData.knee = [cut(top, 0), cut(low, .41), cut(foot, .76)]);
+}
+function bentLeg(geo, mat) { const [a, b, c] = kneeOf(geo), g = new THREE.Group(), shin = new THREE.Group(), foot = new THREE.Mesh(c, mat); shin.position.y = -.41; foot.position.y = -.35; shin.add(foot); g.add(new THREE.Mesh(a, mat)); shin.add(new THREE.Mesh(b, mat)); g.add(shin); g.shin = shin; g.foot = foot; return g; }
+// k: 0 standing, 1 crouching; sw: swing of the walk
+function poseBody(b, k, sw) {
+  const drop = .44 * k, lean = .45 * k, c = Math.cos(lean), s = Math.sin(lean), hip = .87 - drop, z = -.24 * k, w = sw * (1 - .6 * k);
+  b.torso.rotation.x = lean; b.torso.position.set(0, hip - .87 * c, z - .87 * s); b.arm.position.set(0, hip + .33 * c - .16 * s, z + .33 * s + .16 * c); if (b.rotor) { b.rotor.position.y = .97 - drop; b.rotor.position.z = .19 + z; }
+  b.l1.position.y = b.l2.position.y = hip; b.l1.position.z = b.l2.position.z = z;
+  b.l1.rotation.x = w - 1.68 * k; b.l1.shin.rotation.x = 1.68 * k - w * .8 * k + Math.max(0, sw) * .7 * (1 - k);          // front leg: foot flat, knee up
+  b.l2.rotation.x = -w * (1 - .6 * k) - .5 * k; b.l2.shin.rotation.x = 1.96 * k + Math.max(0, -sw) * .7 * (1 - k); b.l2.foot.rotation.x = 1.35 * k;   // back leg: kneeling on the toes
+  b.tag.position.y = b.tagY - .5 * k;
+}
 function makeBody(p) {
   const geo = heroGeo(PCOL[p.col], p.ch, p.ch === 1 && p.sp), g = new THREE.Group(), mat = droneMat(.08, .6); mat.userData.dis.value = 0;
-  g.add(new THREE.Mesh(geo.body, mat)); const l1 = new THREE.Mesh(geo.l1, mat), l2 = new THREE.Mesh(geo.l2, mat), lw = geo.s > 1 ? .22 : p.ch === 1 ? .17 : .13; l1.position.set(-lw, .87, 0); l2.position.set(lw, .87, 0); g.add(l1, l2); g.scale.setScalar(geo.s);
+  const torso = new THREE.Mesh(geo.body, mat); g.add(torso); const l1 = bentLeg(geo.l1, mat), l2 = bentLeg(geo.l2, mat), lw = geo.s > 1 ? .22 : p.ch === 1 ? .17 : .13; l1.position.set(-lw, .87, 0); l2.position.set(lw, .87, 0); g.add(l1, l2); g.scale.setScalar(geo.s);
   const arm = new THREE.Group(); arm.position.set(0, 1.2, .16); g.add(arm); const tag = tagSprite(); g.add(tag);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
-  p.body = { g, mat, l1, l2, arm, tag, wp: -1, walk: 0, col: p.col, s: geo.s, ogre: p.ch === 1 && p.sp };
+  p.body = { g, mat, torso, cr: 0, tagY: tag.position.y, l1, l2, arm, tag, wp: -1, walk: 0, col: p.col, s: geo.s, ogre: p.ch === 1 && p.sp };
   if (p.ch === 3) { const r = p.body.rotor = makeRotor(); r.position.set(0, .97, .19); r.scale.setScalar(.3); g.add(r); }
   // looks like a drone to the weapons, so every gun works on players in deathmatch
   p.foe = { isPlayer: true, peer: p, pos: p.pos, y: 0, sc: 1, hp: 100, dying: 0, chill: 0, frozen: 0, stunT: 0, T: { score: 0 }, type: 'grunt', mat, g };
@@ -3402,6 +3436,7 @@ function reportHit(e, dmg, head, quiet) {
 }
 function reportFx(e, chill, stun) { if (!NET.client || e.isPlayer) return; reportHit(e, 0, false, true); const h = NET.pend.get(e.id); h.chill += chill; h.stun = Math.max(h.stun, stun); }
 function flushHits() {
+  for (const [id, d] of picAcc) if (d >= .5) ev('P', id, Math.round(d)); picAcc.clear();
   for (const [k, h] of [...NET.pend]) { if (h.e.isPlayer && myBot(k)) { NET.pend.delete(k); botHit(k, Math.round(h.dmg * (h.wp >= AB ? .6 : 1)), h.wp, NET.me); } else if (h.e.isPlayer) { if (h.dmg > .5) ev('h', k, Math.round(h.dmg * (h.wp >= AB ? .6 : 1)), h.head, h.wp); } else ev('d', k, r2(h.dmg), h.head, r2(h.chill), r2(h.stun)); }
   NET.pend.clear();
 }
@@ -3413,6 +3448,7 @@ function onEvent(p, a) {
   if (T === 'B') { if (NET.dm && !NET.lead && BOT.src === p) { const q = NET.peers.get(a[2]); if (q && q.bot && a[3] !== 'B' && a[3] !== 'A') onEvent(q, [0, a[3], ...a.slice(4)]); } return; }
   if (T === 'A') { if (BOT.mine) a[2] === 1 ? botAdd(num(a[3], 0, 2)) : botRemove(String(a[3])); return; }
   if (NET.dm && (T === 'h' || T === 'z') && myBot(a[2])) { if (T === 'h') botHit(a[2], num(a[3], 0, 250), num(a[5], 0, 60) | 0, p.id); else botStun(a[2], num(a[3], 0, 2)); return; }
+  if (T === 'P') { if (NET.dm && myBot(a[2])) botPicci(a[2], num(a[3], 0, 400)); else if (NET.dm && a[2] === NET.me) hurtPicci(num(a[3], 0, 400)); return; }
   if (T === 'x' && NET.dm) botCredit(a[2]);
   if (T === 's') { _na.set(n(3), n(4), n(5)); _nd.set(n(6), n(7), n(8)); if (_nd.lengthSq() > .1) ghostShot(num(a[2], 0, GUNS.length - 1) | 0, _na.clone(), _nd.clone().normalize()); }
   else if (T === 'g' && !NET.dm) spawnThrow(a[2] ? 'smoke' : 'grenade', new THREE.Vector3(n(3), n(4), n(5)), new THREE.Vector3(n(6), n(7), n(8)).clampLength(0, 25), true);
@@ -3437,7 +3473,7 @@ function onEvent(p, a) {
     const ch = num(a[5], 0, 1.5), st = num(a[6], 0, 3.2); if (ch) { e.chill = Math.min(1.5, e.chill + ch); if (e.chill >= 1 && e.frozen <= 0) e.frozen = 2.5; } if (st) { e.stunT = Math.max(e.stunT, st); if (st > .5) e.zap = st; }
     e.by = p.id; if (a[3] > 0) damageEnemy(e, num(a[3], 0, 400), !!a[4], false, p.id);
   }
-  else if (T === 'h' && NET.dm && a[2] === NET.me) { NET.lastBy = p.id; NET.lastT = gameT; NET.lastWp = num(a[5], 0, 60) | 0; hurtPlayer(num(a[3], 0, 250), hitSource(p, NET.lastWp)); }
+  else if (T === 'h' && NET.dm && a[2] === NET.me) { NET.lastBy = p.id; NET.lastT = gameT; NET.lastWp = num(a[5], 0, 60) | 0; const open = state.safe <= 0 && state.dead <= 0 && !luckyOn(); hurtPlayer(num(a[3], 0, 250), hitSource(p, NET.lastWp)); if (open && state.dead <= 0 && NET.lastWp === AB + 3) robAmmo(); }
   else if (T === 'm' && NET.coop && p.id === NET.host && a[2] === NET.me) hurtPlayer(num(a[3], 0, 20), enemies.reduce((m, e) => !e.dying && (!m || Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) < Math.hypot(m.x - player.pos.x, m.z - player.pos.z)) ? e.pos : m, null));
   else if (T === 'o' && NET.coop && p.id === NET.host) launchOrb(n(2), n(3), n(4), n(5), n(6), n(7));
   else if (T === 'k' && NET.coop && p.id === NET.host) { const e = enemies.find(q => q.id === a[2]); if (a[4] === NET.me) { NET.kills++; sfx('kill'); beerKill(); } if (e && !e.dying) killEnemy(e, !!a[3], PK[num(a[5], 0, 3) | 0] || null); }
@@ -3489,7 +3525,7 @@ function stepReplicas(dt) {
 // ---- lives and rounds
 function freshLife() { resetGame(); state.safe = 2.5; NET.lostT = 0; }
 function lostBanner() { showBanner('Yard lost', `Your team reached wave ${state.wave}. Starting again`); bannerT = 5; }
-function goDown() {
+function goDown() { pad.duck = false;
   if (state.dead > 0) return;
   if (NET.lastBy && gameT - NET.lastT > 10) NET.lastBy = '';
   sfx('down'); state.dead = NET.dm ? 3 : 8; NET.deaths++; if (NET.dm) botCredit(NET.lastBy); ev('x', NET.dm ? NET.lastBy : '', NET.lastWp, r2(player.pos.x), r2(player.y), r2(player.pos.z));
@@ -3610,8 +3646,8 @@ document.addEventListener('click', e => { const a = e.target.closest && e.target
 // ---- what bots deal and take
 function botEv(b, type, ...a) { const p = NET.peers.get(b.id); ev('B', b.id, type, ...a); if (p) onEvent(p, [0, type, ...a]); }
 function botFoes(b) {
-  const o = []; if (state.dead <= 0 && state.safe <= 0 && state.running) o.push({ id: NET.me, pos: player.pos, y: player.y, v: Math.hypot(state.velX || 0, state.velZ || 0) });
-  for (const p of mates()) if (!p.dead && !p.safe && !p.menu && p.id !== b.id) { const s = BOT.sims.get(p.id); o.push({ id: p.id, pos: s ? s.pos : p.pos, y: s ? s.y : p.y, v: Math.hypot(p.vx, p.vz) }); }
+  const o = []; if (state.dead <= 0 && state.safe <= 0 && state.running) o.push({ id: NET.me, pos: player.pos, y: player.y, v: Math.hypot(state.velX || 0, state.velZ || 0), c: state.crouch });
+  for (const p of mates()) if (!p.dead && !p.safe && !p.menu && p.id !== b.id) { const s = BOT.sims.get(p.id); o.push({ id: p.id, pos: s ? s.pos : p.pos, y: s ? s.y : p.y, v: Math.hypot(p.vx, p.vz), c: p.crouch ? 1 : 0 }); }
   return o;
 }
 function botDeal(b, id, dmg, head, wp) { let h = b.acc.get(id); if (h && h.wp !== wp) { botFlush(b, id, h); h = null; } if (!h) b.acc.set(id, h = { d: 0, head: 0, wp }); h.d += dmg; if (head) h.head = 1; if (![0, 1, 2, 6, 9].includes(wp - AB) && b.spT <= 0) b.charge = Math.min(100, b.charge + dmg * .12); }
@@ -3620,6 +3656,7 @@ function botArea(b, x, y, z, r, dmg, fall, code, los) { let n = 0; for (const t 
 function botHit(id, dmg, wp, by) {
   const b = BOT.sims.get(id); if (!b || b.dead > 0 || b.safe > 0 || !(dmg > 0)) return; if (b.ch === 5 && b.spT > 0) return; if (b.ch === 1 && b.spT > 0) dmg *= .5;
   b.hp -= dmg; b.quiet = 0; const f = botFoes(b).find(t => t.id === by); if (f && !b.los) { b.last = { x: f.pos.x, z: f.pos.z, y: f.y }; b.look = 1; b.thinkT = 0; }
+  if (wp === AB + 3 && b.hp > 0 && !(b.ch === 3 && b.spT > 0)) { const g = GUNS[b.wp]; b.mag -= Math.ceil(g.mag / 2); if (b.mag <= 0) { b.reT = g.reload; b.mag = g.mag; } }
   if (b.hp > 0) return;
   b.dead = 3 + Math.random() * 1.5; b.d++; b.spT = b.pol = b.rush = b.vape = b.rotor = b.dash = 0; b.acc.clear(); botRead(botOut(b)); botEv(b, 'x', by, wp, r2(b.pos.x), r2(b.y), r2(b.pos.z));
 }
@@ -3627,7 +3664,7 @@ function botStun(id, sec) { const b = BOT.sims.get(id); if (b && b.dead <= 0 && 
 function botCredit(id) { const b = BOT.sims.get(id); if (!b) return; b.k++; if (b.ch === 3 && b.spT > 0 && b.dead <= 0) b.hp = 125; }
 function botRound() { for (const b of BOT.sims.values()) { b.k = b.d = 0; b.charge = 0; b.spT = b.pol = b.rush = b.vape = b.rotor = b.dash = b.stun = 0; b.acc.clear(); b.dead = 1 + Math.random() * 1.5; } }
 // things bots leave in the world do their damage from here
-function botGas(c, dt) { if (!myBot(c.owner)) return; c.btk = (c.btk ?? .25) - dt; if (c.btk > 0) return; c.btk = .5; const b = BOT.sims.get(c.owner); for (const t of botFoes(b)) if (Math.abs(t.y - c.y) < 2.6 && Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < c.r * .95) botDeal(b, t.id, 8.4, 0, AB + 5); }
+function botGas(c, dt) { if (!myBot(c.owner)) return; c.btk = (c.btk ?? .25) - dt; if (c.btk > 0) return; c.btk = .5; const b = BOT.sims.get(c.owner); if (b.dead <= 0 && Math.abs(b.y - c.y) < 2.6 && Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < c.r * .95) b.hp = Math.max(b.hp, Math.min(100, b.hp + GAS_HEAL * .5)); for (const t of botFoes(b)) if (Math.abs(t.y - c.y) < 2.6 && Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < c.r * .95) botDeal(b, t.id, 8.4, 0, AB + 5); }
 function botStrike(q) { const b = BOT.sims.get(q.owner), roofed = q.floors.length > 0; for (const t of botFoes(b)) { const h = Math.hypot(t.pos.x - q.x, t.pos.z - q.z), in_ = roofed && indoors(t.pos.x, t.pos.z, t.y), d = in_ ? h : Math.hypot(h, (t.y - q.y) * .8); if (d > STRIKE_R || !in_ && !segLOS(q.x, q.y + 1, q.z, t.pos.x, t.y + 1, t.pos.z)) continue; botDeal(b, t.id, 120 * (1 - d / STRIKE_R * .65), 0, AB + 9); } }
 
 // ---- thinking and moving
@@ -3656,7 +3693,7 @@ function botAbility(b, t, d, L) {
   const P = b.pos;
   if (b.ch === 0) { const s = Math.random() < .5 ? 1 : -1, k = d > 6 ? 1 : 0, dx = (t.pos.x - P.x) / d, dz = (t.pos.z - P.z) / d; b.dx = k ? dx : -dz * s; b.dz = k ? dz : dx * s; b.dash = .2; b.hit.clear(); botEv(b, 'b', 0, r2(P.x), r2(b.y), r2(P.z), r2(b.dx), r2(b.dz)); }
   else if (b.ch === 1) { if (d > 8.5) return; const got = botFoes(b).filter(q => Math.hypot(q.pos.x - P.x, q.y - b.y, q.pos.z - P.z) < 9 && segLOS(P.x, b.y + 1.6, P.z, q.pos.x, q.y + 1.1, q.pos.z)).slice(0, 3); if (!got.length) return; for (const q of got) botDeal(b, q.id, 27, 0, AB + 3); b.hp = Math.min(100, b.hp + 10 + got.length * 12); botEv(b, 'b', 1, ...got.flatMap(q => [r2(q.pos.x), r2(q.y + 1.2), r2(q.pos.z)])); }
-  else if (b.ch === 2) { if (d > 8) return; for (const q of botFoes(b)) if (Math.hypot(q.pos.x - P.x, (q.y - b.y) * 1.5, q.pos.z - P.z) < 9 && segLOS(P.x, b.y + 1.5, P.z, q.pos.x, q.y + 1.4, q.pos.z)) { if (myBot(q.id)) botStun(q.id, .8); else botEv(b, 'z', q.id, .8); } botEv(b, 'b', 2, r2(P.x), r2(b.y), r2(P.z)); }
+  else if (b.ch === 2) { if (d > 8) return; for (const q of botFoes(b)) if (Math.hypot(q.pos.x - P.x, q.y - b.y, q.pos.z - P.z) < 9) { if (myBot(q.id)) botStun(q.id, .8); else botEv(b, 'z', q.id, .8); } botEv(b, 'b', 2, r2(P.x), r2(b.y), r2(P.z)); }
   else if (b.ch === 3) { if (!b.ground || indoors(P.x, P.z, b.y)) return; b.rotor = 1.7; b.vy = 11.5; b.y += .02; b.ground = false; botEv(b, 'b', 4, r2(P.x), r2(b.y), r2(P.z)); }
   else if (b.ch === 4) { if (d > 9) return; botEv(b, 'b', 3, r2(P.x), r2(b.y), r2(P.z)); }
   else if (b.ch === 5) { if (d > 22) return; b.rush = RUSH_T; b.hit.clear(); botEv(b, 'b', 5, r2(P.x), r2(b.y), r2(P.z)); }
@@ -3664,6 +3701,7 @@ function botAbility(b, t, d, L) {
   b.cd = CHARS[b.ch].cd * (1.5 - b.lv * .25);
 }
 function botSpecial(b) {
+  b.picHp = PIC_HP;
   b.charge = 0; b.spT = CHARS[b.ch].time; b.polCd = .6; b.tk = .4;
   if (b.ch === 0) b.pol = 5; else if (b.ch === 1) b.hp += 40; else if (b.ch === 3) { b.hp += 25; b.mag = GUNS[b.wp].mag; b.reT = 0; } else if (b.ch === 4 || b.ch === 6) b.pol = 3;
   else if (b.ch === 5) { if (Math.random() < WIN_P) botEv(b, 'b', 6, r2(b.pos.x), r2(b.y), r2(b.pos.z)); else b.spT = 0; }
@@ -3674,8 +3712,8 @@ function botShoot(b, t, d, L) {
   while (b.fireCd <= 0 && n++ < 3) {
     b.fireCd += rate; b.shots++; if (!free && --b.mag <= 0) { b.reT = g.reload; b.mag = g.mag; }
     const sig = L.aim * (1 + Math.min(1, t.v / 9) * .5) * d, ox = gauss() * sig, oy = gauss() * sig * .7 + (L.head > .9 ? .18 : 0), sp = (g.zoom ? .002 : g.ads ? g.spread / 2 : g.spread) * d * .5; let dmg = 0, head = 0;
-    for (let k = 0; k < g.pellets; k++) { const x = ox + (Math.random() - .5) * 2 * sp, y = oy + (Math.random() - .5) * 2 * sp; if (Math.abs(x) > .36 || y < -1.05 || y > .8) continue; const hd = y > .5 && Math.abs(x) < .22 && Math.random() < L.head; if (hd) head = 1; dmg += g.dmg * (hd ? g.head : 1); }
-    if (dmg) botDeal(b, t.id, Math.min(dmg * reach(g, d) * L.dmg * (beer ? 1.25 : 1), head ? 220 : Math.max(95, g.dmg)), head, b.wp);
+    for (let k = 0; k < g.pellets; k++) { const x = ox + (Math.random() - .5) * 2 * sp, y = oy + (Math.random() - .5) * 2 * sp; if (b.pm ? Math.abs(x) > .34 || Math.abs(y) > .4 : Math.abs(x) > .36 || y < -1.05 + .35 * t.c || y > .8 - .2 * t.c) continue; const hd = y > .5 - .2 * t.c && Math.abs(x) < .22 && Math.random() < L.head; if (hd) head = 1; dmg += g.dmg * (hd ? g.head : 1); }
+    if (dmg && b.pm) hitPicci(t.id, dmg * reach(g, d) * L.dmg); else if (dmg) botDeal(b, t.id, Math.min(dmg * reach(g, d) * L.dmg * (beer ? 1.25 : 1), head ? 220 : Math.max(95, g.dmg)), head, b.wp);
   }
 }
 function botStep(b, dt, mayPath) {
@@ -3686,14 +3724,15 @@ function botStep(b, dt, mayPath) {
   // who to fight: someone it can see, else whoever hit it or shows on the radar
   b.losT -= dt; if (b.losT <= 0) {
     b.losT = .12 + Math.random() * .06; let best = null, bd = 1e9; const near = L.fov;
-    for (const t of botFoes(b)) { const dx = t.pos.x - P.x, dz = t.pos.z - P.z, d = Math.hypot(dx, dz, t.y - b.y); if (d > L.view || d > bd) continue; const a = Math.abs(Math.atan2(Math.sin(Math.atan2(-dx, -dz) - b.yaw), Math.cos(Math.atan2(-dx, -dz) - b.yaw))); if (d > 5 && a > near && b.tgt !== t.id) continue; if (d > 1.8 && smokeBlocks(P.x, b.y + 1.6, P.z, t.pos.x, t.y + 1.2, t.pos.z) || !segLOS(P.x, b.y + 1.6, P.z, t.pos.x, t.y + 1.2, t.pos.z)) continue; bd = d * (b.tgt === t.id ? .7 : 1); best = t; }
+    for (const t of botFoes(b)) { const dx = t.pos.x - P.x, dz = t.pos.z - P.z, d = Math.hypot(dx, dz, t.y - b.y); if (d > L.view || d > bd) continue; const a = Math.abs(Math.atan2(Math.sin(Math.atan2(-dx, -dz) - b.yaw), Math.cos(Math.atan2(-dx, -dz) - b.yaw))); if (d > 5 && a > near && b.tgt !== t.id) continue; if (d > 1.8 && smokeBlocks(P.x, b.y + 1.6, P.z, t.pos.x, t.y + 1.2 - .3 * t.c, t.pos.z) || !segLOS(P.x, b.y + 1.6, P.z, t.pos.x, t.y + 1.2 - .3 * t.c, t.pos.z)) continue; bd = d * (b.tgt === t.id ? .7 : 1); best = t; }
     if (best) { if (b.tgt !== best.id) b.seeT = 0; b.tgt = best.id; b.los = true; b.last = { x: best.pos.x, z: best.pos.z, y: best.y }; } else { if (b.los) b.thinkT = 0; b.los = false; b.seeT = Math.max(0, b.seeT - .2); }
   }
   const t = b.los ? botFoes(b).find(q => q.id === b.tgt) : null; if (!t) b.los = false;
   const g = GUNS[b.wp], beer = b.ch === 3 && b.spT > 0; let mx = 0, mz = 0, sp = 6.6 * L.speed * (ogre ? 1.25 : g.move) * (inPolenta(P.x, b.y, P.z) ? .45 : 1), want = b.yaw, wp = 0;
   if (b.stun > 0 || NET.winT > 0) { sp = 0; }
   else if (t) {
-    const dx = t.pos.x - P.x, dz = t.pos.z - P.z, d = Math.max(.1, Math.hypot(dx, dz)), d3 = Math.hypot(d, t.y - b.y), fx = dx / d, fz = dz / d; b.seeT += dt; want = Math.atan2(-dx, -dz); wp = Math.atan2(t.y + 1.15 - b.y - 1.6, d);
+    const dx = t.pos.x - P.x, dz = t.pos.z - P.z, d = Math.max(.1, Math.hypot(dx, dz)), d3 = Math.hypot(d, t.y - b.y), fx = dx / d, fz = dz / d; b.seeT += dt; want = Math.atan2(-dx, -dz); wp = Math.atan2(t.y + 1.15 - .4 * t.c - b.y - 1.6, d); b.pm = null;
+    if (b.atPic && !ogre && !b.pol) { const m = picOf(t.id), c = m && m.position; if (c && segLOS(P.x, b.y + 1.6, P.z, c.x, c.y, c.z)) { b.pm = m; want = Math.atan2(P.x - c.x, P.z - c.z); wp = Math.atan2(c.y - b.y - 1.6, Math.max(.1, Math.hypot(c.x - P.x, c.z - P.z))); } }
     b.strT -= dt; if (b.strT <= 0) { b.strT = .45 + Math.random() * 1.1; b.strafe = Math.random() < L.strafe ? (Math.random() < .5 ? 1 : -1) : 0; if (b.lv === 2 && b.ground && Math.random() < .3 || b.lv === 1 && b.ground && Math.random() < .1) { b.vy = 5.2; b.y += .01; b.ground = false; } }
     const close = ogre || b.rush > 0 || b.vape > 0, keep = close ? 0 : PREF[b.wp], f = d > keep * 1.25 + (close ? .9 : 0) ? 1 : d < keep * .55 ? -.8 : 0; mx = fx * f - fz * b.strafe * (close ? .2 : .8); mz = fz * f + fx * b.strafe * (close ? .2 : .8); if (!close) sp *= .8;
     const aimed = Math.abs(Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw))) < Math.max(.045, Math.min(.2, .9 / d));
@@ -3707,7 +3746,7 @@ function botStep(b, dt, mayPath) {
         else { b.pol--; b.polCd = .5; const e = [4.5, 2.5, 1.2][b.lv]; botEv(b, 'm', r2(t.pos.x + gauss() * e), r2(t.pos.z + gauss() * e)); }
         if (!b.pol) b.spT = Math.min(b.spT, .4);
       }
-    } else if (b.seeT > L.react && aimed) { b.hold -= dt; if (b.hold <= 0) { b.held = !b.held; b.hold = (b.held ? L.on : L.off) * (.7 + Math.random() * .6); } if (b.held) botShoot(b, t, d3, L); }
+    } else if (b.seeT > L.react && aimed) { b.hold -= dt; if (b.hold <= 0) { b.held = !b.held; b.atPic = Math.random() < .4; b.hold = (b.held ? L.on : L.off) * (.7 + Math.random() * .6); } if (b.held) botShoot(b, t, d3, L); }
     if (b.ch === 2 && b.spT > 0) { b.tk -= dt; if (b.tk <= 0 && d3 < 24) { b.tk = .24; b.pc++; botDeal(b, t.id, 7.8, 0, AB + 2); } }
   } else {
     b.thinkT -= dt; if (b.thinkT <= 0 && mayPath) {
@@ -3722,6 +3761,7 @@ function botStep(b, dt, mayPath) {
     if (b.hp < 60 && b.meds > 0 && b.quiet > 2.5 && b.lv > 0) { b.meds--; b.quiet = 1; b.hp = Math.min(100, b.hp + MED_HEAL); }
     if (b.reT <= 0 && b.mag < g.mag * .4) { b.reT = g.reload; b.mag = g.mag; }
   }
+  if (!t) sp *= 1.18;
   // turn, walk, fall
   let da = Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw)); b.yaw += Math.max(-L.turn * dt, Math.min(L.turn * dt, da)); b.pitch += (wp - b.pitch) * Math.min(1, dt * 10);
   if (b.rush > 0) { b.rush -= dt; sp = b.stun > 0 ? 0 : RUSH_V * .85; } if (b.rotor > 0) sp *= 1.7;
@@ -3770,13 +3810,13 @@ function stepBodies(dt) {
     let gx = p.nx + p.vx * age, gz = p.nz + p.vz * age; if (age > .03 && blockedCirc(gx, gz, p.ny, .3, 1.5)) { gx = p.nx; gz = p.nz; }
     p.pos.x += (gx + p.vx * .05 - p.pos.x) * k; p.pos.z += (gz + p.vz * .05 - p.pos.z) * k;   // the .05 cancels the lag that the smoothing itself adds
     p.y += (p.ny - p.y) * k; let dy = p.nyaw - p.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.yaw += dy * k;
-    p.tg.y = p.y; p.tg.crouch = p.crouch ? 1 : 0; p.foe.y = p.y; p.foe.sc = b.ogre ? b.s : p.crouch ? .68 : 1;
+    p.tg.y = p.y; p.tg.crouch = p.crouch ? 1 : 0; p.foe.y = p.y; p.foe.sc = b.ogre ? b.s : 1 - .255 * b.cr;
     b.walk += Math.min(1.4, Math.hypot(p.pos.x - ox, p.pos.z - oz) / Math.max(dt, .001) / 5.5) * dt * 11; b.g.position.set(p.pos.x, p.y, p.pos.z); b.g.rotation.y = p.yaw + Math.PI;
-    const sw = Math.sin(b.walk) * .7 * Math.min(1, Math.hypot(p.vx, p.vz) / 3); b.l1.rotation.x = sw; b.l2.rotation.x = -sw; b.g.scale.y += ((p.crouch ? .66 : 1) * b.s - b.g.scale.y) * k; b.arm.rotation.x = -p.pitch;
+    const sw = Math.sin(b.walk) * .7 * Math.min(1, Math.hypot(p.vx, p.vz) / 3); b.cr += ((p.crouch && !b.ogre ? 1 : 0) - b.cr) * Math.min(1, dt * 13); poseBody(b, b.cr, sw); b.arm.rotation.x = -p.pitch;
     const gun = p.sp && p.ch === 0 ? 100 : p.sp && p.ch === 4 ? 101 : p.wp; if (b.wp !== gun) { b.arm.clear(); b.arm.add(worldGun(gun)); b.wp = gun; }
     b.dis = (b.dis || 0) + ((p.dead ? 1.02 : 0) - (b.dis || 0)) * Math.min(1, dt * 7); b.mat.userData.dis.value = b.dis < .02 ? 0 : b.dis; if (b.rotor) { const on = p.rotor && !p.dead; b.rotor.visible = !p.dead; b.rotor.userData.disc.visible = on; const q = b.rotor.scale.x + ((on ? 1.05 : .3) - b.rotor.scale.x) * Math.min(1, dt * 12); b.rotor.scale.setScalar(q); b.rotor.rotation.y += dt * (on ? 34 : 1); }
     b.arm.visible = !p.dead && !b.ogre; b.tag.visible = !p.dead;
-    if (p.ch === 2 && p.sp && !p.dead) { if (!p.pic) p.pic = makePicci(); let t = null, bd = 24; const see = [...enemies.filter(e => !e.dying && e.peer !== p).map(chest)]; if (NET.dm && state.dead <= 0) see.push(new THREE.Vector3(player.pos.x, player.y + 1, player.pos.z)); for (const c of see) { const d = Math.hypot(c.x - p.pos.x, c.y - p.y - 1, c.z - p.pos.z); if (d < bd) { bd = d; t = c; } } movePicci(p.pic, p.pos.x - Math.sin(p.yaw) * .7 - Math.cos(p.yaw) * 1.05, p.y + 1.35, p.pos.z - Math.cos(p.yaw) * .7 + Math.sin(p.yaw) * 1.05, t, dt); if (p.pcN > 0) { p.pcN--; if (t) picciShot(p.pic, t); } } else if (p.pic) p.pic.visible = false;
+    if (p.ch === 2 && p.sp && !p.dead) { if (!p.pic) p.pic = makePicci(); let t = null, bd = 24; const see = [...enemies.filter(e => !e.dying && e.peer !== p).map(chest)]; if (NET.dm && state.dead <= 0) see.push(new THREE.Vector3(player.pos.x, player.y + 1, player.pos.z)); for (const c of see) { const d = Math.hypot(c.x - p.pos.x, c.y - p.y - 1, c.z - p.pos.z); if (d < bd) { bd = d; t = c; } } movePicci(p.pic, p.pos.x - Math.sin(p.yaw) * .7 - Math.cos(p.yaw) * 1.05, p.y + 1.35, p.pos.z - Math.cos(p.yaw) * .7 + Math.sin(p.yaw) * 1.05, t, dt); if (p.pcN > 0) { p.pcN--; if (t) picciShot(p.pic, t); } } else if (p.pic) { if (p.pic.visible) burst(p.pic.position, 'arc', 12, 6); p.pic.visible = false; }
     b.mat.emissive.setHex(p.foe.flash > 0 ? 0xffffff : p.safe || p.menu && NET.coop ? 0x103838 : p.sp && p.ch === 3 ? 0x4a2600 : p.sp && p.ch === 5 ? 0x8a6200 : p.sp && p.ch === 6 ? 0x3c060a : p.rush ? 0x0c4a20 : 0);
     if (p.rush && !p.dead) { const vx = p.pos.x - (p.rx ?? p.pos.x), vz = p.pos.z - (p.rz ?? p.pos.z), L = Math.hypot(vx, vz); if (L > .02 && L < 4) rushTrail(p.pos.x, p.y, p.pos.z, vx / L, vz / L); } p.rx = p.pos.x; p.rz = p.pos.z; if (p.foe.flash > 0) p.foe.flash -= dt;
     drawTag(b.tag, nameOf(p) + (p.menu ? ' (in menu)' : ''), PCOL[p.col]);
@@ -4169,12 +4209,14 @@ function hitscan(spread, dmg, pierce) {
     const t = rayAABB(o, _dir, _mn, _mx);
     if (t !== null && t < tWall) hits.push({ e, t });
   }
+  if (NET.dm) for (const q of NET.peers.values()) { const m = q.ch === 2 && picOf(q.id); if (!m) continue; const c = m.position; _mn.set(c.x - .34, c.y - .4, c.z - .34); _mx.set(c.x + .34, c.y + .42, c.z + .34); const t = rayAABB(o, _dir, _mn, _mx); if (t !== null && t < tWall) hits.push({ pic: q.id, t }); }
   hits.sort((a, b) => a.t - b.t);
   let result = 0; // 0 none, 1 body, 2 head
   const n = Math.min(hits.length, pierce || 1);
   for (let i = 0; i < n; i++) {
     const h = hits[i];
     _hit.copy(o).addScaledVector(_dir, h.t);
+    if (h.pic) { hitPicci(h.pic, dmg * reach(gun, h.t) * (beerOn() ? 1.25 : 1)); result = Math.max(result, 1); continue; }
     const head = _hit.y - h.e.y > 1.55 * h.e.sc;
     damageEnemy(h.e, dmg * reach(gun, h.t) * (head ? gun.head || 2 : 1) * (h.e.isPlayer ? 1 : gun.pve || 1) * (beerOn() ? (!head && h.e.isPlayer && dmg < 95 && dmg * 1.25 > 95 ? 95 / dmg : 1.25) : 1), head);
     burst(_hit, 'flesh', 3);
@@ -4205,6 +4247,7 @@ function fire(more) {
     if (wp.zoom) spread = state.zoom > 0.9 ? 0.0008 : wp.spread; else if (wp.ads) spread *= 1 - state.zoom * .5;
     if (state.sprinting) spread += 0.02;
     if (!state.onGround) spread += 0.02;
+    if (!wp.zoom) spread *= 1 - .35 * state.crouch;   // steadier when crouching
     let res = 0;
     for (let p = 0; p < wp.pellets; p++) res = Math.max(res, hitscan(spread, wp.dmg, wp.pierce));
     if (res) hitFeedback(res);
@@ -4262,6 +4305,7 @@ function explode(p, radius, dmg, selfScale, ghost) {
     const ey = e.y + 1, d = Math.hypot(e.pos.x - p.x, ey - p.y, e.pos.z - p.z);
     if (d < radius && segLOS(p.x, p.y, p.z, e.pos.x, ey, e.pos.z)) { damageEnemy(e, dmg * (1 - (d / radius) * 0.6), false); any = true; }
   }
+  if (!ghost && dmg > 0) picsNear(p, radius, dmg);
   if (any) { ui.hit.classList.remove('head'); ui.hit.style.opacity = 1; hitT = 0.15; }
   const py = player.y + 1, pd = Math.hypot(player.pos.x - p.x, py - p.y, player.pos.z - p.z);
   state.shake = Math.max(state.shake, Math.max(0, 1 - pd / 22));
@@ -4326,7 +4370,8 @@ function launchOrb(x, y, z, vx, vy, vz) {
 function fireProjectile(e, P) {
   const sy = e.y + 1.45 * e.sc;
   const tx = P.pos.x + (Math.random() - .5) * 0.8, ty = P.y + EYE - 0.3 - P.crouch * 0.6, tz = P.pos.z + (Math.random() - .5) * 0.8;
-  _tmp.set(tx - e.pos.x, ty - sy, tz - e.pos.z).normalize().multiplyScalar(13 + state.wave * 0.4);
+  _tmp.set(tx - e.pos.x, ty - sy, tz - e.pos.z); { const m = P.local ? myPic() : P.peer ? picOf(P.peer) : null; if (m && Math.random() < .35) _tmp.set(m.position.x - e.pos.x, m.position.y - sy, m.position.z - e.pos.z); }
+  _tmp.normalize().multiplyScalar(13 + state.wave * 0.4);
   const a = [e.pos.x, sy, e.pos.z, _tmp.x, _tmp.y, _tmp.z].map(r2);
   launchOrb(...a); ev('o', ...a);
 }
@@ -4347,6 +4392,10 @@ function hitSource(p, wp) {
   const c = wp - AB; if ((c === 0 || c === 6 || c === 9) && gameT - lastBlast.t < 1.5 && Math.hypot(lastBlast.x - player.pos.x, lastBlast.z - player.pos.z) < 9) return lastBlast;
   if (c === 5) { let b = null, bd = 8; for (const q of clouds) if (q.tox && q.life > 0) { const d = Math.hypot(q.x - player.pos.x, q.z - player.pos.z); if (d < bd) { bd = d; b = q; } } if (b) return b; }
   return p.pos;
+}
+function robAmmo() {
+  if (freeAmmo()) return; const g = GUNS[state.cur], n = Math.min(state.ammo[state.cur], Math.ceil(g.mag / 2)); if (n < 1) return;
+  state.ammo[state.cur] -= n; state.burst = 0; state.note = n === 1 ? '1 round stolen' : n + ' rounds stolen'; state.noteT = 1.8; updateHUD();
 }
 function hurtPlayer(d, src) {
   if (state.over || (NET.on && (state.dead > 0 || state.safe > 0 || (NET.coop && !state.running)))) return;
@@ -4643,7 +4692,7 @@ const EXOTIC = { cryo: fireCryo, arc: fireArc, saw: fireSaw, seeker: fireSeekers
 
 // ================= Gamepad (PS5 DualSense, standard mapping) =================
 // Buttons: 0 ✕, 1 ○, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 8 Create, 9 Options, 10 L3, 11 R3, 12-15 D-pad up/down/left/right
-const pad = { connected: false, idx: -1, mode: 'mouse', move: { x: 0, y: 0, m: 0 }, look: { x: 0, y: 0, m: 0 }, fire: false, aim: false, jump: false, sprint: false, idleT: 0, prev: [] };
+const pad = { connected: false, idx: -1, mode: 'mouse', move: { x: 0, y: 0, m: 0 }, look: { x: 0, y: 0, m: 0 }, fire: false, aim: false, jump: false, duck: false, prev: [] };
 const DZ = 0.13;
 function stick(x, y) {
   const m = Math.hypot(x, y);
@@ -4657,9 +4706,9 @@ function getPad() {
   for (const g of list) if (g && g.connected) { pad.idx = g.index; if (!pad.connected) { pad.connected = true; onPadChange(); } return g; }
   return null;
 }
-const padKeys = () => pad.mode === 'pad' ? NET.dm ? ['R1', 'L1'] : ['R3', '▼'] : ['F', 'X'];
+const padKeys = () => pad.mode === 'pad' ? NET.dm ? ['R1', 'L1'] : ['L3', '▼'] : ['F', 'X'];
 function keyLabels() { const [a, b] = padKeys(); $('abA').querySelector('kbd').textContent = a; $('abB').querySelector('kbd').textContent = b; }
-const DM_PAD = [['Left stick', 'Move'], ['Right stick', 'Look'], ['R2', 'Shoot'], ['L2', 'Aim or scope'], ['R1', 'Basic ability'], ['L1', 'Special ability'], ['✕', 'Jump'], ['□', 'Reload'], ['△', 'Use medkit'], ['L3', 'Run (stays on while you move)'], ['D-pad ← →', 'Switch weapon'], ['Options', 'Pause']];
+const DM_PAD = [['Left stick', 'Move'], ['Right stick', 'Look'], ['R2', 'Shoot'], ['L2', 'Aim or scope'], ['R1', 'Basic ability'], ['L1', 'Special ability'], ['✕', 'Jump'], ['□', 'Reload'], ['△', 'Use medkit'], ['R3', 'Crouch (on or off)'], ['D-pad ← →', 'Switch weapon'], ['Options', 'Pause']];
 const dmPadHtml = () => `<p class="padhead">Controller in deathmatch</p><div class="keys">${DM_PAD.map(([k, t]) => `<b>${k}</b><span>${t}</span>`).join('')}</div>`;
 function setMode(m) {
   if (pad.mode === m) return;
@@ -4734,15 +4783,10 @@ function pollPad(padDt) {
     else {
       if (hit(4)) throwGadget('grenade');
       if (hit(5)) throwGadget('smoke');
-      if (hit(11)) useBase();
+      if (hit(10)) useBase();
       if (hit(13)) useSpecial();
     }
-    if (hit(10)) { pad.sprint = !pad.sprint; pad.idleT = 0; if (pad.sprint) rumble(0.15, 0.3, 60); }
-    if (pad.sprint) {
-      if (pad.move.m < 0.2) { pad.idleT += padDt; if (pad.idleT > 0.35) pad.sprint = false; }
-      else pad.idleT = 0;
-      if (pad.aim) pad.sprint = false;
-    }
+    if (hit(11)) { pad.duck = !pad.duck; rumble(.1, .2, 50); }
   }
   for (let i = 0; i < B.length; i++) pad.prev[i] = down(i);
 }
@@ -4797,13 +4841,17 @@ function update(dt) {
 
   // movement
   const healing = state.healT > 0;
-  const sprint = (keys_.ShiftLeft || keys_.ShiftRight || pad.sprint) && state.zoom < 0.3 && !state.crouchLock && !healing;
+  // you run whenever you move forward; shooting, aiming, healing or crouching slows you down to a walk
+  state.shotT = mouseDown || pad.fire || state.clickT > 0 ? .3 : Math.max(0, (state.shotT || 0) - dt);
+  const duck = (keys_.ShiftLeft || keys_.ShiftRight || keys_.KeyC || pad.duck) && !ogreOn() && state.rushT <= 0 && state.dead <= 0 && (state.onGround || state.duck); state.duck = !!duck;
+  const ahead = (keys_.KeyW || keys_.ArrowUp) && !(keys_.KeyS || keys_.ArrowDown) || pad.move.m > .7 && pad.move.y < -.35 * pad.move.m;
+  const low = state.crouchLock || state.duck, sprint = ahead && state.zoom < 0.3 && !low && !healing && state.shotT <= 0;
   state.sprinting = sprint;
   let speed = (sprint ? 8.5 : 5.5) * (ogreOn() ? 1.15 : wp.move || wp.slow || 1) * (state.rotor > 0 && !state.onGround ? 1.7 : 1) * (NET.dm && inPolenta(player.pos.x, player.y, player.pos.z, true) ? .45 : 1) * (1 - state.zoom * (wp.zoom ? 0.5 : 0.3));
   if (wp.spin && state.spin > 0) speed *= 0.8;
   if (healing) speed *= 0.6;
-  if (state.crouchLock) speed *= 0.45;
-  if (state.rushT > 0 && !state.crouchLock) speed = RUSH_V;
+  if (low) speed *= 0.45;
+  if (state.rushT > 0 && !low) speed = RUSH_V;
   let mx = 0, mz = 0;
   if (keys_.KeyW || keys_.ArrowUp) mz -= 1;
   if (keys_.KeyS || keys_.ArrowDown) mz += 1;
@@ -4818,14 +4866,14 @@ function update(dt) {
     const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
     wx = mx * c + mz * s; wz = -mx * s + mz * c;
   }
-  const body = state.crouchLock ? CROUCH_BODY : BODY;
+  const body = low ? CROUCH_BODY : BODY;
   if (state.dashT > 0) {
     state.dashT -= dt; moveEnt(player.pos, player.y, state.dashX * 40 * dt, state.dashZ * 40 * dt, PR, body); if (!state.onGround) player.vy = 0;
   } else if (moving) {
     moveEnt(player.pos, player.y, wx * speed * mag * dt, wz * speed * mag * dt, PR, body);
     if (state.onGround) { const b0 = Math.floor(state.bob / Math.PI); state.bob += dt * (sprint ? 13 : 9); if (Math.floor(state.bob / Math.PI) !== b0) { const c = cellOf(player.pos.x, player.pos.z); sfx('step', c >= 0 && player.y < .3 && (MLO[c] === M.lawn || MLO[c] === M.sand) ? 1 : 0); } }
   }
-  if ((keys_.Space || pad.jump) && state.onGround && !state.crouchLock) { player.vy = ogreOn() ? 9.6 : 5.2; sfx('jump'); }
+  if ((keys_.Space || pad.jump) && state.onGround && !state.crouchLock) { player.vy = ogreOn() ? 9.6 : 5.2; pad.duck = false; sfx('jump'); }
   if (tac.open) { if (pad.look.m > 0) moveTac(pad.look.x * pad.look.m * dt * .75, pad.look.y * pad.look.m * dt * .75); }
   else if (pad.look.m > 0) {
     const assist = pad.mode === 'pad' && crosshairOnEnemy() ? 0.45 : 1;
@@ -4850,17 +4898,18 @@ function update(dt) {
   const wasUp = !state.onGround; state.onGround = player.vy === 0 && player.y <= gnd + 0.001; if (wasUp && state.onGround && state.airT > .2) sfx('land');
   // stay crouched while something low is overhead
   state.crouchLock = !freeAt(player.pos.x, player.pos.z, player.y + 0.02, player.y + BODY);
-  const crouched = state.crouchLock;
-  state.crouch += ((crouched ? 1 : 0) - state.crouch) * Math.min(1, dt * (crouched ? 16 : 7));
+  state.dip = (state.dip || .52) + ((state.crouchLock ? .8 : .52) - (state.dip || .52)) * Math.min(1, dt * 14);   // lower still under a low ceiling
+  const crouched = state.crouchLock || state.duck; if (crouched !== state.wasLow) { state.wasLow = crouched; if (state.running) sfx('step', 1); }
+  state.crouch += ((crouched ? 1 : 0) - state.crouch) * Math.min(1, dt * (crouched ? 14 : 10));
   // the view glides up steps instead of snapping
   if (state.onGround && player.y > state.camY && player.y - state.camY < 1.6) state.camY = Math.min(player.y, state.camY + Math.max(2.5, (player.y - state.camY) * 14) * dt);
   else state.camY = player.y;
 
   state.shake = Math.max(0, state.shake - dt * 2.5);
   const sh = state.shake * 0.12;
-  camera.position.set(player.pos.x + (Math.random() - .5) * sh, state.camY + EYE + (hero.big += ((ogreOn() ? .55 : 0) - hero.big) * Math.min(1, dt * 6)) - state.crouch * 0.8 + (moving && state.onGround ? Math.sin(state.bob * 2) * 0.035 : 0) + (Math.random() - .5) * sh, player.pos.z + (Math.random() - .5) * sh);
+  camera.position.set(player.pos.x + (Math.random() - .5) * sh, state.camY + EYE + (hero.big += ((ogreOn() ? .55 : 0) - hero.big) * Math.min(1, dt * 6)) - state.crouch * state.dip + (moving && state.onGround ? Math.sin(state.bob * 2) * 0.035 : 0) + (Math.random() - .5) * sh, player.pos.z + (Math.random() - .5) * sh);
   state.kickP = Math.max(0, state.kickP - dt * (0.25 + state.kickP * 6));
-  camera.rotation.set(Math.min(1.5, player.pitch + state.kickP), player.yaw, state.crouch * 0.06);
+  camera.rotation.set(Math.min(1.5, player.pitch + state.kickP), player.yaw, Math.sin(Math.min(1, state.crouch) * Math.PI) * .045);
   if (beerOn() && !CALM) camera.rotation.z += Math.sin(gameT * 1.6) * .012;
   if (state.dead > 0) { camera.position.y = Math.max(state.camY + .35, camera.position.y - .9); camera.rotation.z = .55; }
 
@@ -4868,7 +4917,7 @@ function update(dt) {
   const wantZoom = (wp.zoom || wp.ads) && (aimDown || pad.aim) && state.reloading <= 0 && state.switchT <= 0 ? 1 : 0;
   state.zoom += (wantZoom - state.zoom) * Math.min(1, dt * 14);
   if (Math.abs(wantZoom - state.zoom) < 0.01) state.zoom = wantZoom;
-  state.runFx += ((state.rushT > 0 && moving ? 2.3 : sprint && moving ? 1 : 0) - state.runFx) * Math.min(1, dt * 8);
+  state.runFx += ((state.rushT > 0 && moving ? 2.3 : sprint && moving ? .55 : 0) - state.runFx) * Math.min(1, dt * 8);
   const scoped = wp.zoom && state.zoom > 0.85, fov = BASE_FOV - (wp.zoom ? 50 : wp.ads || 0) * state.zoom + 7 * state.runFx;
   let tag = '';
   if (state.dead > 0) tag = ui.run.textContent;
@@ -4876,8 +4925,7 @@ function update(dt) {
   else if (state.noteT > 0) tag = state.note;
   else if (luckyOn()) tag = 'Immortal';
   else if (state.healT > 0) tag = 'Healing';
-  else if (state.crouchLock) tag = 'Crouching';
-  else if (sprint && moving) tag = 'Running';
+  else if (state.crouch > .5) tag = 'Crouching';
   else if (player.hp < 40 && state.med > 0) tag = pad.mode === 'pad' ? 'Press △ to heal' : 'Press E to heal';
   if (tag && ui.run.textContent !== tag) ui.run.textContent = tag;
   ui.run.style.opacity = tag ? 1 : 0;
@@ -4942,7 +4990,7 @@ function update(dt) {
     const dyv = P.y - e.y, d3 = Math.hypot(d, dyv), ebody = 1.8 * e.sc;
     e.losT -= dt;
     if (e.losT <= 0) {
-      const ey = e.y + 1.7 * e.sc, py = P.y + 1.3;
+      const ey = e.y + 1.7 * e.sc, py = P.y + 1.3 - .4 * (P.crouch || 0);
       e.los = !(hidden && d3 > 1.6) && segLOS(e.pos.x, ey, e.pos.z, P.pos.x, py, P.pos.z) && !smokeBlocks(e.pos.x, ey, e.pos.z, P.pos.x, py, P.pos.z);
       if (e.los) e.last = { x: P.pos.x, z: P.pos.z };
       e.direct = e.los && Math.abs(dyv) < 0.6 && d < 30 && Math.abs(walkEnd(e.pos.x, e.pos.z, e.y, P.pos.x, P.pos.z, ebody) - P.y) < 0.6;
@@ -4998,6 +5046,7 @@ function update(dt) {
     p.m.position.addScaledVector(p.v, dt);
     const pp = p.m.position;
     if (pp.y < -6 || solidPoint(pp.x, pp.y, pp.z)) { p.alive = false; p.m.visible = false; burst(pp, 'flesh', 3); continue; }
+    { const m = myPic(); if (m && m.position.distanceTo(pp) < .5) { p.alive = false; p.m.visible = false; hurtPicci(9); continue; } }
     const hx = pp.x - player.pos.x, hy = pp.y - (player.y + EYE - 0.5 - state.crouch * 0.45), hz = pp.z - player.pos.z;
     if (hx * hx + hz * hz < 0.36 && Math.abs(hy) < 1.0 - state.crouch * 0.4) { p.alive = false; p.m.visible = false; hurtPlayer(9, { x: pp.x - p.v.x, z: pp.z - p.v.z }); if (state.over) return; }
   }
