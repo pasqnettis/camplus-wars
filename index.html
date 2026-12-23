@@ -3849,7 +3849,7 @@ function botStep(b, dt, mayPath) {
     if (b.hp < 60 && b.meds > 0 && b.quiet > 2.5 && b.lv > 0) { b.meds--; b.quiet = 1; b.hp = Math.min(100, b.hp + MED_HEAL); }
     if (b.reT <= 0 && b.mag < g.mag * .4) { b.reT = g.reload; b.mag = g.mag; }
   }
-  if (!t) sp *= 1.18;
+  if (!t) sp *= 1.04;
   // turn, walk, fall
   let da = Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw)); b.yaw += Math.max(-L.turn * dt, Math.min(L.turn * dt, da)); b.pitch += (wp - b.pitch) * Math.min(1, dt * 10);
   if (b.rush > 0) { b.rush -= dt; sp = b.stun > 0 ? 0 : RUSH_V * .85; } if (b.rotor > 0) sp *= 1.7;
@@ -4936,7 +4936,7 @@ function update(dt) {
   const ahead = (keys_.KeyW || keys_.ArrowUp) && !(keys_.KeyS || keys_.ArrowDown) || pad.move.m > .7 && pad.move.y < -.35 * pad.move.m;
   const low = state.crouchLock || state.duck, sprint = ahead && state.zoom < 0.3 && !low && !healing && state.shotT <= 0;
   state.sprinting = sprint;
-  let speed = (sprint ? 8.5 : 5.5) * (ogreOn() ? 1.15 : wp.move || wp.slow || 1) * (state.rotor > 0 && !state.onGround ? 1.7 : 1) * (NET.dm && inPolenta(player.pos.x, player.y, player.pos.z, true) ? .45 : 1) * (1 - state.zoom * (wp.zoom ? 0.5 : 0.3));
+  let speed = (sprint ? 7.48 : 5.5) * (ogreOn() ? 1.15 : wp.move || wp.slow || 1) * (state.rotor > 0 && !state.onGround ? 1.7 : 1) * (NET.dm && inPolenta(player.pos.x, player.y, player.pos.z, true) ? .45 : 1) * (1 - state.zoom * (wp.zoom ? 0.5 : 0.3));
   if (wp.spin && state.spin > 0) speed *= 0.8;
   if (healing) speed *= 0.6;
   if (low) speed *= 0.45;
