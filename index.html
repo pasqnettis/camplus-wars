@@ -413,7 +413,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v29</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v30</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -2683,7 +2683,7 @@ function stepDavide(dt) {
 }
 
 // ---- Franco
-const SONG_R = 9, SONG_HEX = 0xff8a9a, singing = () => hero.ch === 7 && state.spT > 0 && state.dead <= 0;
+const WARP_T = .55, SONG_R = 9, SONG_HEX = 0xff8a9a, singing = () => hero.ch === 7 && state.spT > 0 && state.dead <= 0;
 // where to appear: 5 m behind them, or as close to that as the room allows; always somewhere they could walk to
 function spotBehind(x, z, y, yaw) {
   const gy = Math.max(-3, groundUnder(x, z, y, 0)); if (y - gy < 3.5) y = gy; buildFlow([[x, z, y]]); state.flowT = 0; const bx = Math.sin(yaw), bz = Math.cos(yaw);
@@ -2699,7 +2699,7 @@ function harass() {   // whoever is nearest the crosshair and in plain sight
   for (const e of enemies) { if (e.dying) continue; const c = chest(e), d = c.distanceTo(o); if (d > 60) continue; _tv.copy(c).project(camera); if (_tv.z > 1 || Math.abs(_tv.x) > .96 || Math.abs(_tv.y) > .96) continue; const q = Math.hypot(_tv.x * camera.aspect, _tv.y); if (q >= bd || !segLOS(o.x, o.y, o.z, c.x, c.y, c.z) || smokeBlocks(o.x, o.y, o.z, c.x, c.y, c.z)) continue; bd = q; best = e; }
   const no = t => { sfx('click'); state.note = t; state.noteT = 1.4; return false; }; if (!best) return no('No one in sight');
   const P = player.pos, t = spotBehind(best.pos.x, best.pos.z, best.y, best.isPlayer ? best.peer.yaw : best.g.rotation.y + Math.PI); if (!t) return no('No room behind them');
-  const x = P.x, y = player.y, z = P.z; P.x = t.x; P.z = t.z; player.y = state.camY = t.y; player.vy = 0; state.onGround = true; state.airT = 0; state.zoom = 0; state.runFx = 1.6; state.switchT = Math.max(state.switchT, .3); BOT.px = P.x; BOT.pz = P.z;
+  const x = P.x, y = player.y, z = P.z; P.x = t.x; P.z = t.z; player.y = state.camY = t.y; player.vy = 0; state.onGround = true; state.airT = 0; state.zoom = 0; state.runFx = 1.6; state.warpT = WARP_T; state.burst = 0; BOT.px = P.x; BOT.pz = P.z;
   const dx = best.pos.x - P.x, dz = best.pos.z - P.z; player.yaw = Math.atan2(-dx, -dz); player.pitch = Math.atan2(best.y + 1.3 * best.sc - t.y - EYE, Math.hypot(dx, dz));
   doWarpFx(x, y, z, t.x, t.y, t.z); ev('b', 8, ...[x, y, z, t.x, t.y, t.z].map(r2)); rumble(.5, .7, 160); return true;
 }
@@ -2826,7 +2826,7 @@ function stepAbilities(dt) {
   if (state.dead <= 0 && ogreOn() && state.onGround && state.airT > .22) landSlam(); state.airT = state.onGround ? 0 : state.airT + dt;
   drawAbil();
 }
-function clearAbilities() { for (const o of dirs) { o.t = 0; o.e.style.opacity = 0; } endSpecial(); for (const m of fogCores) m.visible = false; fogIn.visible = false; for (const q of mines) q.on = q.m.visible = false; for (const o of [myRotor, bottleView, plateView, cardView, vapeView, micView, ...earViews]) o.visible = false; for (const q of songNotes) q.m.visible = false; state.deaf = 0; hero.micK = hero.earK = 0; $('songfx').classList.remove('on'); closeTac(); for (const q of strikes) q.on = q.m.visible = false; for (const f of fumes) f.s.visible = false; state.vapeT = state.puffT = state.callT = 0; $('gasfx').classList.remove('on'); $('goldfx').classList.remove('on'); state.rushT = state.scratchT = 0; for (const b of blobs) b.alive = b.m.visible = false; for (const q of pools) { q.t = 0; q.m.visible = false; } for (const s of snacks) { s.t = 1; s.m.visible = false; } for (const s of stunIcons) s.visible = false; for (const o of [cannonView, phone, ...fists, picci]) o.visible = false; $('stunfx').classList.remove('on'); }
+function clearAbilities() { for (const o of dirs) { o.t = 0; o.e.style.opacity = 0; } endSpecial(); for (const m of fogCores) m.visible = false; fogIn.visible = false; for (const q of mines) q.on = q.m.visible = false; for (const o of [myRotor, bottleView, plateView, cardView, vapeView, micView, ...earViews]) o.visible = false; for (const q of songNotes) q.m.visible = false; state.deaf = state.warpT = 0; hero.micK = hero.earK = 0; $('songfx').classList.remove('on'); closeTac(); for (const q of strikes) q.on = q.m.visible = false; for (const f of fumes) f.s.visible = false; state.vapeT = state.puffT = state.callT = 0; $('gasfx').classList.remove('on'); $('goldfx').classList.remove('on'); state.rushT = state.scratchT = 0; for (const b of blobs) b.alive = b.m.visible = false; for (const q of pools) { q.t = 0; q.m.visible = false; } for (const s of snacks) { s.t = 1; s.m.visible = false; } for (const s of stunIcons) s.visible = false; for (const o of [cannonView, phone, ...fists, picci]) o.visible = false; $('stunfx').classList.remove('on'); }
 let abKey = '';
 function drawAbil() {
   const C = CHARS[hero.ch], rdy = state.abCd <= 0, act = state.spT > 0, full = state.charge >= 100;
@@ -3713,7 +3713,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 29, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 30, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
@@ -4089,7 +4089,7 @@ function botAbility(b, t, d, L) {
   else if (b.ch === 5) { if (d > 22) return; b.rush = RUSH_T; b.hit.clear(); botEv(b, 'b', 5, r2(P.x), r2(b.y), r2(P.z)); }
   else if (b.ch === 7) {
     if (d < 6.5) return; const s = BOT.sims.get(t.id), q = NET.peers.get(t.id), to = spotBehind(t.pos.x, t.pos.z, t.y, t.id === NET.me ? player.yaw : s ? s.yaw : q ? q.yaw : 0); if (!to) { b.cd = 1; return; }
-    const x = P.x, y = b.y, z = P.z; P.x = to.x; P.z = to.z; b.y = to.y; b.vy = 0; b.ground = true; b.yaw = Math.atan2(-(t.pos.x - P.x), -(t.pos.z - P.z)); b.path = b.way = null; b.seeT = 0; botEv(b, 'b', 8, ...[x, y, z, to.x, to.y, to.z].map(r2));
+    const x = P.x, y = b.y, z = P.z; P.x = to.x; P.z = to.z; b.y = to.y; b.vy = 0; b.ground = true; b.yaw = Math.atan2(-(t.pos.x - P.x), -(t.pos.z - P.z)); b.path = b.way = null; b.seeT = 0; b.warpT = WARP_T; botEv(b, 'b', 8, ...[x, y, z, to.x, to.y, to.z].map(r2));
   }
   else { if (d > 8) return; b.vape = VAPE_T; b.tk = .35; botEv(b, 'b', 7, r2(P.x), r2(b.y), r2(P.z)); }
   b.cd = CHARS[b.ch].cd * (1.5 - b.lv * .25);
@@ -4113,7 +4113,7 @@ function botShoot(b, t, d, L) {
 function botStep(b, dt, mayPath) {
   const L = BOT_LV[b.lv], P = b.pos, ogre = b.ch === 1 && b.spT > 0;
   if (b.dead > 0) { b.dead -= dt; if (b.dead <= 0) { if (NET.winT > 0) b.dead = .3; else botSpawn(b); } return; }
-  for (const k of ['safe', 'stun', 'rotor', 'cd', 'polCd', 'deaf', ...(b.deaf > 0 ? [] : ['reT'])]) b[k] = Math.max(0, b[k] - dt); b.fireCd -= dt; b.quiet += dt;
+  b.warpT = Math.max(0, (b.warpT || 0) - dt); for (const k of ['safe', 'stun', 'rotor', 'cd', 'polCd', 'deaf', ...(b.deaf > 0 ? [] : ['reT'])]) b[k] = Math.max(0, b[k] - dt); b.fireCd -= dt; b.quiet += dt;
   if (b.spT > 0) { b.spT -= dt; if (b.spT <= 0) { b.spT = b.pol = 0; b.hp = Math.min(100, b.hp); } } else b.charge = Math.min(100, b.charge + dt * 1.25);
   // who to fight: someone it can see, else whoever hit it or shows on the radar
   b.losT -= dt; if (b.losT <= 0) {
@@ -4131,7 +4131,7 @@ function botStep(b, dt, mayPath) {
     const close = ogre || b.rush > 0 || b.vape > 0, keep = close ? 0 : PREF[b.wp], f = d > keep * 1.25 + (close ? .9 : 0) ? 1 : d < keep * .55 ? -.8 : 0; mx = fx * f - fz * b.strafe * (close ? .2 : .8); mz = fz * f + fx * b.strafe * (close ? .2 : .8); if (!close) sp *= .8;
     if (b.deaf > 0) { const q = singers(b.id).find(q => inSong(q, P.x, b.y, P.z)); if (q) { const x = P.x - q.x, z = P.z - q.z, l = Math.hypot(x, z) || 1; mx = x / l - fz * b.strafe * .4; mz = z / l + fx * b.strafe * .4; } }   // get away from that voice
     else if (b.ch === 7 && b.spT > 0) { const f = d > 4 ? 1 : -.3; mx = fx * f - fz * b.strafe * .6; mz = fz * f + fx * b.strafe * .6; }
-    const aimed = !(b.deaf > 0) && Math.abs(Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw))) < Math.max(.045, Math.min(.2, .9 / d));
+    const aimed = !(b.deaf > 0) && !(b.warpT > 0) && Math.abs(Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw))) < Math.max(.045, Math.min(.2, .9 / d));
     if (b.cd <= 0 && b.spT <= 0 && b.seeT > L.react && Math.random() < L.ab * dt * 1.6) botAbility(b, t, d3, L);
     if (b.charge >= 100 && b.seeT > L.react && (b.ch !== 7 || d3 < SONG_R - 1.5) && Math.random() < dt * (.5 + b.lv)) botSpecial(b);
     if (ogre) { if (d3 < 3.4 && b.polCd <= 0 && aimed) { b.polCd = .5; botDeal(b, t.id, 51, 0, AB + 1); _ab.set(t.pos.x, t.y + 1.1, t.pos.z); burst(_ab, 'flesh', 5); sfx('smack', 0, _ab); } }
@@ -5334,11 +5334,11 @@ function update(dt) {
   ui.cross.style.width = ui.cross.style.height = cs + 'px';
 
   // weapon
-  state.fireCd -= dt; state.switchT = Math.max(0, state.switchT - dt); state.clickT -= dt;
+  state.fireCd -= dt; state.warpT = Math.max(0, (state.warpT || 0) - dt); state.switchT = Math.max(0, state.switchT - dt); state.clickT -= dt;
   state.throwCd -= dt; state.throwAnim = Math.max(0, state.throwAnim - dt); state.wheelT -= dt;
   if (state.reloading > 0 && !(state.deaf > 0)) { state.reloading -= dt; if (state.reloading <= 0) { state.ammo[state.cur] = wp.mag; updateHUD(); } }
   if (state.healT > 0) { state.healT -= dt; if (state.healT <= 0) { state.healT = 0; player.hp = Math.min(maxHp(), player.hp + MED_HEAL); sfx('heal'); rumble(0.2, 0.5, 120); updateHUD(); } }
-  const ready = state.reloading <= 0 && state.switchT <= 0 && state.throwAnim <= 0 && state.healT <= 0;
+  const ready = !(state.warpT > 0) && state.reloading <= 0 && state.switchT <= 0 && state.throwAnim <= 0 && state.healT <= 0;
   if (wp.spin) state.spin = (mouseDown || pad.fire) && ready && state.ammo[state.cur] > 0 ? Math.min(1, state.spin + dt / wp.spin) : Math.max(0, state.spin - dt * 1.5);
   const trigger = wp.auto ? (mouseDown || pad.fire) : state.clickT > 0;
   const special = specialWeapon();
@@ -5352,7 +5352,7 @@ function update(dt) {
 
   const model = gunModels[state.cur], b = wp.base;
   const rl = state.reloading > 0 ? Math.sin(Math.min(1, (wp.reload - state.reloading) / wp.reload) * Math.PI) : 0;
-  const sw = state.switchT / 0.3, th = Math.sin((state.throwAnim / 0.35) * Math.PI), hk = state.healT > 0 ? Math.sin(Math.min(1, (MED_TIME - state.healT) / MED_TIME) * Math.PI) : 0;
+  const sw = Math.max(state.switchT / 0.3, (state.warpT || 0) / WARP_T), th = Math.sin((state.throwAnim / 0.35) * Math.PI), hk = state.healT > 0 ? Math.sin(Math.min(1, (MED_TIME - state.healT) / MED_TIME) * Math.PI) : 0;
   model.visible = !scoped && state.dead <= 0 && !special;
   model.position.set(b[0] + Math.sin(state.bob) * 0.012 - state.zoom * b[0], b[1] + (wp.ads ? state.zoom * .075 : 0) + Math.abs(Math.cos(state.bob)) * 0.01 - rl * 0.18 - sw * 0.35 - th * 0.25 - hk * 0.32, b[2] + state.recoil * (wp.kick * 2 + 0.02));
   model.rotation.set(state.recoil * wp.kick * 3 - rl * 0.6 - th * 0.4, 0, rl * 0.3);
