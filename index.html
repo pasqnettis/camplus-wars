@@ -413,7 +413,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v27</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v28</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -2064,11 +2064,11 @@ function tone(type, f1, f2, dur, vol, delay = 0, att = .001) {
 // one sung "zaa": a buzzing z, then the mouth opens into a long a
 function zaa(f1, f2, dur, vol, delay) {
   if (voices > 100) return; const t = actx.currentTime + delay, e = t + dur, g = actx.createGain(), mix = actx.createGain(), o = actx.createOscillator(), l = actx.createOscillator(), lg = actx.createGain();
-  o.type = 'sawtooth'; o.frequency.setValueAtTime(f1 * .86, t); o.frequency.linearRampToValueAtTime(f1, t + .15); o.frequency.linearRampToValueAtTime(f2, e); l.frequency.value = 6.1; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f1 * .05, e); l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(e + .05);
-  for (const [z, a, q, k] of [[290, 780, 5, 1], [1700, 1220, 7, .8], [2700, 2600, 8, .4], [3500, 3500, 8, .2]]) { const b = actx.createBiquadFilter(), w = actx.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(z, t + .08); b.frequency.linearRampToValueAtTime(a, t + .17); w.gain.value = k; o.connect(b); b.connect(w); w.connect(mix); }
-  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol * .3, t + .025); g.gain.setValueAtTime(vol * .3, t + .09); g.gain.linearRampToValueAtTime(vol, t + .17); g.gain.setValueAtTime(vol, Math.max(t + .18, e - .09)); g.gain.linearRampToValueAtTime(.0001, e); play(o, mix, g, t, dur);
-  const n = actx.createBufferSource(), h = actx.createBiquadFilter(), am = actx.createGain(), ad = actx.createGain(), gn = actx.createGain(); n.buffer = noiseBuf; n.loop = true; h.type = 'bandpass'; h.frequency.value = 5600; h.Q.value = .9; am.gain.value = .55; ad.gain.value = .45; o.connect(ad); ad.connect(am.gain); n.connect(h); h.connect(am);
-  gn.gain.setValueAtTime(.0001, t); gn.gain.linearRampToValueAtTime(vol * .68, t + .03); gn.gain.setValueAtTime(vol * .68, t + .09); gn.gain.linearRampToValueAtTime(.0001, t + .155); play(n, am, gn, t, .18);
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f1 * .86, t); o.frequency.linearRampToValueAtTime(f1, t + .2); o.frequency.linearRampToValueAtTime(f2, e); l.frequency.value = 6.1; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f1 * .05, e); l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(e + .05);
+  for (const [z, a, q, k] of [[290, 780, 5, 1], [1700, 1220, 7, .8], [2700, 2600, 8, .4], [3500, 3500, 8, .2]]) { const b = actx.createBiquadFilter(), w = actx.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(z, t + .15); b.frequency.linearRampToValueAtTime(a, t + .23); w.gain.value = k; o.connect(b); b.connect(w); w.connect(mix); }
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol * .3, t + .025); g.gain.setValueAtTime(vol * .3, t + .15); g.gain.linearRampToValueAtTime(vol * .58, t + .23); g.gain.setValueAtTime(vol * .58, Math.max(t + .24, e - .08)); g.gain.linearRampToValueAtTime(.0001, e); play(o, mix, g, t, dur);
+  const n = actx.createBufferSource(), h = actx.createBiquadFilter(), am = actx.createGain(), ad = actx.createGain(), gn = actx.createGain(); n.buffer = noiseBuf; n.loop = true; h.type = 'bandpass'; h.frequency.value = 6000; h.Q.value = .8; am.gain.value = .55; ad.gain.value = .6; o.connect(ad); ad.connect(am.gain); n.connect(h); h.connect(am);
+  gn.gain.setValueAtTime(.0001, t); gn.gain.linearRampToValueAtTime(vol * 2.1, t + .03); gn.gain.setValueAtTime(vol * 2.1, t + .155); gn.gain.linearRampToValueAtTime(.0001, t + .225); play(n, am, gn, t, .25);
 }
 const thump = (f, vol, dur, dl = 0) => tone('sine', f, f * .28, dur, vol, dl);
 const bell = (f, vol, dur, dl = 0) => { tone('sine', f, f * .998, dur, vol, dl); tone('sine', f * 2.01, f * 2, dur * .55, vol * .32, dl); tone('triangle', f * 3.98, f * 3.95, dur * .2, vol * .12, dl); };
@@ -2136,7 +2136,7 @@ function sound(kind, a) {
     case 'steal': noise(700, 1900, .24, .12, 'bandpass', 0, 1.6, .02); tone('sine', 700, 240, .13, .2); break;
     case 'munch': for (let k = 0; k < 3; k++) { noise(1700 * vary(.3), 500, .26, .055, 'bandpass', k * .12, 1.5); thump(170, .12, .05, k * .12); } tone('sine', 230, 420, .1, .18, .42); break;
     case 'psst': noise(5200, 7400, .3, .07, 'highpass', 0, 1, .01); noise(6400, 5200, .34, .2, 'highpass', .09, 1, .03); thump(140, .5, .16); noise(300, 3800, .24, .16, 'bandpass', 0, 1, .06); break;
-    case 'song': { const m = [[196, 262, 233], [294, 349, 277], [220, 330, 294], [370, 311, 208]][(a || 0) % 4]; let t = 0; m.forEach((f, k) => { const d = k === 2 ? .52 : .42, w = 1 + (Math.random() - .5) * .1; zaa(f * w, f * w * (k === 2 ? .86 : 1.04), d, 1.5, t); t += d + .03; }); break; }   // zaa zaa zaa
+    case 'song': { const m = [[196, 262, 233], [294, 349, 277], [220, 330, 294], [370, 311, 208]][(a || 0) % 4]; let t = 0; m.forEach((f, k) => { const d = k === 2 ? .54 : .46, w = 1 + (Math.random() - .5) * .1; zaa(f * w, f * w * (k === 2 ? .86 : 1.04), d, 1.5, t); t += d + .01; }); break; }   // zaa zaa zaa
     case 'scroll': [659, 988, 784, 1175].forEach((f, k) => bell(f, .14, .16, k * .075)); noise(1600, 3800, .14, .3, 'bandpass', 0, 1.3, .05); thump(110, .55, .35); break;
     case 'stun': tone('square', 520, 260, .22, .06); tone('sine', 390, 180, .3, .2); break;
     case 'polenta': thump(125, .95, .24); noise(1100, 200, .55, .2, 'lowpass', 0, 2); tone('sine', 230, 90, .16, .35, .02); noise(420, 900, .16, .14, 'bandpass', .06, 3); break;
@@ -3410,7 +3410,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 27, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 28, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
