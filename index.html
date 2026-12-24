@@ -413,7 +413,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v35</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v36</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -2705,7 +2705,7 @@ function stepDavide(dt) {
 }
 
 // ---- Franco
-const WARP_R = 20, WARP_T = .45, SONG_R = 9, SONG_HEX = 0xff8a9a, singing = () => hero.ch === 7 && state.spT > 0 && state.dead <= 0;
+const WARP_R = 20, WARP_T = .2, SONG_R = 9, SONG_HEX = 0xff8a9a, singing = () => hero.ch === 7 && state.spT > 0 && state.dead <= 0;
 // where to appear: 5 m in front of them at a random angle up to 45 degrees off their line of sight, nearer only if there is no room; always somewhere they could walk to
 function spotFront(x, z, y, yaw) {
   const gy = Math.max(-3, groundUnder(x, z, y, 0)); if (y - gy < 3.5) y = gy; buildFlow([[x, z, y]]); state.flowT = 0; const bx = -Math.sin(yaw), bz = -Math.cos(yaw), a0 = Math.random();
@@ -3851,7 +3851,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 35, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 36, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
