@@ -413,7 +413,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v34</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v35</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -1746,7 +1746,7 @@ const GUNS = [
   { name: 'AK-47', slot: 'a', unlock: 28, mag: 30, reload: 2.1, rate: 0.105, auto: true, dmg: 22, head: 2.2, pellets: 1, spread: 0.017, kick: 0.013, fall: [30, 55, .75], ads: 16, move: 1, pve: 1.35, note: 'Good at every range', col: 0xffa53a, snd: [3000, 1250, .12, 150, .3, .7], base: [.2, -.2, -.4], muzzleZ: -.78 },
   { name: 'Twin SMGs', slot: 'a', unlock: 76, mag: 64, reload: 2.5, rate: 0.05, auto: true, dmg: 13, head: 1.5, pellets: 1, spread: 0.05, kick: 0.004, fall: [11, 26, .5], move: 1.1, pve: 1.35, twin: .2, note: 'Best on the run, up close', col: 0xd8ff3a, snd: [4400, 1900, .06, 210, .1, .42], base: [0, -.21, -.42], muzzleZ: -.3 },
   { name: 'Auto Shotgun', slot: 'a', unlock: 16, mag: 8, reload: 2.4, rate: 0.34, auto: true, dmg: 9, head: 1.25, pellets: 8, spread: 0.09, kick: 0.04, fall: [8, 20, .35], move: 1, pve: 1.5, note: 'Two hits up close', col: 0xff5a2c, snd: [2300, 850, .18, 120, .42, .9], base: [.2, -.21, -.4], muzzleZ: -.66 },
-  { name: 'Sniper', slot: 'a', unlock: 112, mag: 5, reload: 2.8, rate: 1.15, auto: false, dmg: 100, head: 2.2, pellets: 1, spread: 0.16, kick: 0.06, fall: [120, 120, 1], zoom: true, pierce: 2, move: .92, pve: 1.94, note: 'Scoped, one shot kills', col: 0x5cff9a, snd: [4200, 1050, .22, 110, .85, 1], base: [.2, -.2, -.42], muzzleZ: -1 },
+  { name: 'Sniper', slot: 'a', unlock: 112, mag: 5, reload: 2.8, rate: 1.15, auto: false, dmg: 88, head: 2.5, pellets: 1, spread: 0.16, kick: 0.06, fall: [120, 120, 1], zoom: true, pierce: 2, move: .92, pve: 2.2, note: 'Scoped, one head shot kills', col: 0x5cff9a, snd: [4200, 1050, .22, 110, .85, 1], base: [.2, -.2, -.42], muzzleZ: -1 },
   { name: 'Minigun', slot: 'a', unlock: 136, mag: 150, reload: 4.2, rate: 0.05, auto: true, dmg: 13, head: 1.3, pellets: 1, spread: 0.042, kick: 0.003, fall: [22, 45, .6], spin: .6, move: .7, pve: 1.5, note: 'Heavy, spins up for 0.6 s', col: 0xff3a2c, snd: [4800, 2100, .05, 230, .07, .36], base: [.24, -.3, -.5], muzzleZ: -.55 },
   { name: 'Heavy Rifle', slot: 'a', unlock: 94, mag: 12, reload: 2.4, rate: 0.27, auto: false, dmg: 45, head: 2.5, pellets: 1, spread: 0.004, kick: 0.03, fall: [60, 90, .85], ads: 24, eye: .102, move: .96, pve: 1.6, note: 'Precise, one head shot kills', col: 0x4f9dff, snd: [3600, 1050, .17, 130, .5, .9], base: [.2, -.2, -.41], muzzleZ: -.86 },
   { name: 'Burst Rifle', slot: 'a', unlock: 42, mag: 30, reload: 2, rate: 0.36, gap: 0.055, burst: 3, auto: true, dmg: 21, head: 1.9, pellets: 1, spread: 0.009, kick: 0.009, fall: [38, 65, .8], ads: 18, eye: .168, move: 1, pve: 1.6, note: 'Three rounds per pull', col: 0x7fd4ff, snd: [3500, 1500, .09, 170, .24, .62], base: [.2, -.2, -.4], muzzleZ: -.7 },
@@ -2281,7 +2281,7 @@ const CHARS = [
   { name: 'Pasquy', base: 'Toxic fart', cd: 12, special: 'Carbonara', time: 20, about: ['A thick wall of gas: no one sees, others choke, you heal', 'Three plates that explode near enemies'], c: 0xffd25a },
   { name: 'Fede Zeta', base: 'Turbo sprint', cd: 9, special: 'Scratch card', time: 5.75, about: ['Blazing speed that hurts whoever you touch', '85% chance to win: immortal, endless ammo'], c: 0x62ff8e },
   { name: 'Daddy il Presidente', base: 'Toxic vape', cd: 12, special: 'Business call', time: 14, about: ['A toxic cloud that moves with you for 5 s', 'Pick up to three missile strikes on a map'], c: 0xc79bff },
-  { name: 'Franco', base: 'Harassment', cd: 10, special: 'Esplosioni di allegria', time: 6, about: ['Teleport 5 metres behind someone in your view, up to 20 metres away', 'Sings off-key: everyone within 9 metres covers their ears and can’t use weapons'], c: 0xffa0a8 },
+  { name: 'Franco', base: 'Harassment', cd: 8, special: 'Esplosioni di allegria', time: 6, about: ['Teleport 5 metres in front of someone in your view, up to 20 metres away', 'Sings off-key: everyone within 9 metres covers their ears and can’t use weapons'], c: 0xffa0a8 },
   { name: 'Schino', base: 'Trouser flash', cd: 11, special: 'Pizza gun', time: 14, about: ['Drops his trousers: rivals looking at him within 12 metres cover their eyes for 2 seconds', 'A mounted gun that fires pizza. Walk away from it and come back while it lasts'], c: 0xff9a4a }];
 const ABN = ['polenta cannon', 'ogre', 'Picci', 'food theft', 'bionic dash', 'toxic fart', 'explosive carbonara', 'turbo sprint', 'toxic vape', 'business call', 'pizza gun'];
 const AB = 40, weaponName = i => GUNS[i] ? GUNS[i].name : ABN[i - AB] || 'something odd';
@@ -2705,12 +2705,12 @@ function stepDavide(dt) {
 }
 
 // ---- Franco
-const WARP_R = 20, WARP_T = 1, SONG_R = 9, SONG_HEX = 0xff8a9a, singing = () => hero.ch === 7 && state.spT > 0 && state.dead <= 0;
-// where to appear: 5 m behind them, or as close to that as the room allows; always somewhere they could walk to
-function spotBehind(x, z, y, yaw) {
-  const gy = Math.max(-3, groundUnder(x, z, y, 0)); if (y - gy < 3.5) y = gy; buildFlow([[x, z, y]]); state.flowT = 0; const bx = Math.sin(yaw), bz = Math.cos(yaw);
-  for (const drop of [1.2, 4]) for (const [d, w] of [[5, 1.1], [4, 1.1], [3, 1.6], [2, 1.6]]) for (const q of [0, .2, -.2, .4, -.4, .6, -.6, .8, -.8, 1, -1]) {
-    const a = q * w, X = x + (bx * Math.cos(a) + bz * Math.sin(a)) * d, Z = z + (bz * Math.cos(a) - bx * Math.sin(a)) * d, h = surfaceAt(X, Z, y, STEP); if (!(h > -1) && !(h > y - .6) || h < y - drop || blockedCirc(X, Z, h, .36, 1.75) || !freeAt(X, Z, h + .02, h + 1.75)) continue;
+const WARP_R = 20, WARP_T = .45, SONG_R = 9, SONG_HEX = 0xff8a9a, singing = () => hero.ch === 7 && state.spT > 0 && state.dead <= 0;
+// where to appear: 5 m in front of them at a random angle up to 45 degrees off their line of sight, nearer only if there is no room; always somewhere they could walk to
+function spotFront(x, z, y, yaw) {
+  const gy = Math.max(-3, groundUnder(x, z, y, 0)); if (y - gy < 3.5) y = gy; buildFlow([[x, z, y]]); state.flowT = 0; const bx = -Math.sin(yaw), bz = -Math.cos(yaw), a0 = Math.random();
+  for (const drop of [1.2, 4]) for (const d of [5, 4, 3, 2.2]) for (let i = 0; i < 13; i++) {
+    const a = ((a0 + i * .618) % 1 - .5) * Math.PI / 2, X = x + (bx * Math.cos(a) + bz * Math.sin(a)) * d, Z = z + (bz * Math.cos(a) - bx * Math.sin(a)) * d, h = surfaceAt(X, Z, y, STEP); if (!(h > -1) && !(h > y - .6) || h < y - drop || blockedCirc(X, Z, h, .36, 1.75) || !freeAt(X, Z, h + .02, h + 1.75)) continue;
     const c = cellOf(X, Z), n = c * 3 + levelOf(c, h); if (navDist[n] < 0 || Math.abs(NH[n] - h) > .9 || !segLOS(X, h + 1.5, Z, x, y + 1.2, z)) continue; return { x: X, y: h, z: Z };
   }
   return null;
@@ -2720,7 +2720,7 @@ function harass() {   // whoever is nearest the crosshair and in plain sight
   const o = camera.position; let best = null, bd = 9, far = false; camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); camera.updateMatrixWorld();
   for (const e of enemies) { if (e.dying) continue; const c = chest(e), d = c.distanceTo(o); _tv.copy(c).project(camera); if (_tv.z > 1 || Math.abs(_tv.x) > .96 || Math.abs(_tv.y) > .96) continue; const q = Math.hypot(_tv.x * camera.aspect, _tv.y); if (q >= bd || !segLOS(o.x, o.y, o.z, c.x, c.y, c.z) || smokeBlocks(o.x, o.y, o.z, c.x, c.y, c.z)) continue; if (d > WARP_R) { far = true; continue; } bd = q; best = e; }
   const no = t => { sfx('click'); state.note = t; state.noteT = 1.4; return false; }; if (!best) return no(far ? `Too far, ${WARP_R} metres at most` : 'No one in sight');
-  const P = player.pos, t = spotBehind(best.pos.x, best.pos.z, best.y, best.isPlayer ? best.peer.yaw : best.g.rotation.y + Math.PI); if (!t) return no('No room behind them');
+  const P = player.pos, t = spotFront(best.pos.x, best.pos.z, best.y, best.isPlayer ? best.peer.yaw : best.g.rotation.y + Math.PI); if (!t) return no('No room in front of them');
   const x = P.x, y = player.y, z = P.z; P.x = t.x; P.z = t.z; player.y = state.camY = t.y; player.vy = 0; state.onGround = true; state.airT = 0; state.zoom = 0; state.runFx = 1.6; state.warpT = WARP_T; state.burst = 0; BOT.px = P.x; BOT.pz = P.z;
   const dx = best.pos.x - P.x, dz = best.pos.z - P.z; player.yaw = Math.atan2(-dx, -dz); player.pitch = Math.atan2(best.y + 1.3 * best.sc - t.y - EYE, Math.hypot(dx, dz));
   doWarpFx(x, y, z, t.x, t.y, t.z); ev('b', 8, ...[x, y, z, t.x, t.y, t.z].map(r2)); rumble(.5, .7, 160); return true;
@@ -3851,7 +3851,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 34, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 35, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
@@ -4228,7 +4228,7 @@ function botAbility(b, t, d, L) {
   else if (b.ch === 4) { if (d > 9) return; botEv(b, 'b', 3, r2(P.x), r2(b.y), r2(P.z)); }
   else if (b.ch === 5) { if (d > 22) return; b.rush = RUSH_T; b.hit.clear(); botEv(b, 'b', 5, r2(P.x), r2(b.y), r2(P.z)); }
   else if (b.ch === 7) {
-    if (d < 6.5 || d > WARP_R) return; const s = BOT.sims.get(t.id), q = NET.peers.get(t.id), to = spotBehind(t.pos.x, t.pos.z, t.y, t.id === NET.me ? player.yaw : s ? s.yaw : q ? q.yaw : 0); if (!to) { b.cd = 1; return; }
+    if (d < 6.5 || d > WARP_R) return; const s = BOT.sims.get(t.id), q = NET.peers.get(t.id), to = spotFront(t.pos.x, t.pos.z, t.y, t.id === NET.me ? player.yaw : s ? s.yaw : q ? q.yaw : 0); if (!to) { b.cd = 1; return; }
     const x = P.x, y = b.y, z = P.z; P.x = to.x; P.z = to.z; b.y = to.y; b.vy = 0; b.ground = true; b.yaw = Math.atan2(-(t.pos.x - P.x), -(t.pos.z - P.z)); b.path = b.way = null; b.seeT = 0; b.warpT = WARP_T; botEv(b, 'b', 8, ...[x, y, z, to.x, to.y, to.z].map(r2));
   }
   else if (b.ch === SCHINO) { if (d > 10) return; b.warpT = MOON_WAIT; botEv(b, 'b', 9, r2(P.x), r2(b.y), r2(P.z)); }
@@ -5500,7 +5500,7 @@ function update(dt) {
 
   const model = gunModels[state.cur], b = wp.base;
   const rl = state.reloading > 0 ? Math.sin(Math.min(1, (wp.reload - state.reloading) / wp.reload) * Math.PI) : 0;
-  const sw = Math.max(state.switchT / 0.3, (state.warpT || 0) / WARP_T), th = Math.sin((state.throwAnim / 0.35) * Math.PI), hk = state.healT > 0 ? Math.sin(Math.min(1, (MED_TIME - state.healT) / MED_TIME) * Math.PI) : 0;
+  const sw = Math.max(state.switchT / 0.3, Math.min(1, (state.warpT || 0) / WARP_T)), th = Math.sin((state.throwAnim / 0.35) * Math.PI), hk = state.healT > 0 ? Math.sin(Math.min(1, (MED_TIME - state.healT) / MED_TIME) * Math.PI) : 0;
   model.visible = !scoped && state.dead <= 0 && !special;
   model.position.set(b[0] + Math.sin(state.bob) * 0.012 - state.zoom * b[0], b[1] + (wp.ads ? state.zoom * (-b[1] - (wp.eye || .125)) : 0) + Math.abs(Math.cos(state.bob)) * 0.01 - rl * 0.18 - sw * 0.35 - th * 0.25 - hk * 0.32, b[2] + state.recoil * (wp.kick * 2 + 0.02));
   model.rotation.set(state.recoil * wp.kick * 3 - rl * 0.6 - th * 0.4, 0, rl * 0.3);
