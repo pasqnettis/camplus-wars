@@ -434,7 +434,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v39</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v40</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -2315,7 +2315,7 @@ const CHARS = [
   { name: 'Franco', base: 'Harassment', cd: 8, special: 'Esplosioni di allegria', time: 6, about: ['Teleport 5 metres in front of someone in your view, up to 20 metres away', 'Sings off-key: everyone within 9 metres covers their ears and can’t use weapons'], c: 0xffa0a8 },
   { name: 'Schino', base: 'Trouser flash', cd: 11, special: 'Pizza gun', time: 14, about: ['Drops his trousers: rivals looking at him within 12 metres cover their eyes for 2 seconds', 'A mounted gun that fires pizza. Walk away from it and come back while it lasts'], c: 0xff9a4a },
   { name: 'Marcotto', base: 'Poop bomb', cd: 8, special: 'Rage', time: 10, about: ['Throws a steaming poop: it bursts, and the mess slows whoever steps in it', 'Sees red: runs while shooting, hits harder the more hurt he is, and throws poop almost non-stop'], c: 0xc8643a },
-  { name: 'Taniotta', base: 'Braccino corto', cd: 10, special: 'Salvadanaio', time: 9, about: ['Too tirchia to waste a thing: every bullet comes back, pickups within 25 metres fly to her, +15 health', 'Most damage goes into her piggy bank, not her health. Then she smashes it: the more it saved, the bigger the bang'], c: 0xff8fb0 }];
+  { name: 'Taniotta', base: 'Braccino corto', cd: 10, special: 'Salvadanaio', time: 9, about: ['Too tirchia to waste a thing: every bullet comes back, pickups within 25 metres fly to her, +40 health', 'Most damage goes into her piggy bank, not her health. Then she smashes it: the more it saved, the bigger the bang'], c: 0xff8fb0 }];
 const ABN = ['polenta cannon', 'ogre', 'Picci', 'food theft', 'bionic dash', 'toxic fart', 'explosive carbonara', 'turbo sprint', 'toxic vape', 'business call', 'pizza gun', 'poop bomb', 'piggy bank'];
 const AB = 40, weaponName = i => GUNS[i] ? GUNS[i].name : ABN[i - AB] || 'something odd';
 const hero = { map: 0, big: 0, ch: 0, hitW: -1, picShots: 0 };
@@ -2934,7 +2934,7 @@ function throwPoop() {
 function coinFx(x, y, z) { ring({ x, y, z }, 3, 0xffc83a, .5); _ab.set(x, y + 1.1, z); burst(_ab, 'coin', 14, 6); sfx('coins', 0, _ab); }
 function shortArm() {   // everything lying around that she still has room for comes to her
   const P = player.pos, room = { medkit: state.med < MAX_MED, grenade: state.gren < MAX_GREN, smoke: state.smoke < MAX_SMOKE }; let n = 0;
-  for (const g of state.arms) state.ammo[g] = GUNS[g].mag; state.reloading = 0; player.hp = Math.min(maxHp(), player.hp + 15);
+  for (const g of state.arms) state.ammo[g] = GUNS[g].mag; state.reloading = 0; player.hp = Math.min(maxHp(), player.hp + 40);
   for (const k of pickups) { const q = k.m.position; if (!room[k.kind] || Math.hypot(q.x - P.x, q.z - P.z) > 25) continue; k.pull = true; n++; beam(q.x, q.y, q.z, P.x, player.y + 1, P.z, .03, sparkMats.coin.color, .3); }
   coinFx(P.x, player.y, P.z); ev('b', 10, r2(P.x), r2(player.y), r2(P.z)); state.grabT = .8; state.note = n ? `Nothing wasted: ${n} ${n === 1 ? 'pickup' : 'pickups'} on the way` : 'Not one bullet wasted'; state.noteT = 1.6; rumble(.3, .5, 180);
 }
@@ -3946,7 +3946,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 39, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 40, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
@@ -4330,7 +4330,7 @@ function botAbility(b, t, d, L) {
     const x = P.x, y = b.y, z = P.z; P.x = to.x; P.z = to.z; b.y = to.y; b.vy = 0; b.ground = true; b.yaw = Math.atan2(-(t.pos.x - P.x), -(t.pos.z - P.z)); b.path = b.way = null; b.seeT = 0; b.warpT = WARP_T; botEv(b, 'b', 8, ...[x, y, z, to.x, to.y, to.z].map(r2));
   }
   else if (b.ch === MARCO) { if (d > 20) return; const v = 22, T = d / v, e = d * L.aim, fx = (t.pos.x - P.x) / d, fz = (t.pos.z - P.z) / d; botEv(b, 'q', r2(P.x + fx * .9), r2(b.y + 1.45), r2(P.z + fz * .9), r2(fx * v + gauss() * e), r2((t.y + .7 - b.y - 1.45) / Math.max(.15, T) + 5.5 * T), r2(fz * v + gauss() * e), 1); }
-  else if (b.ch === TANIA) { const g = GUNS[b.wp]; if (b.hp > 80 && b.reT <= 0 && b.mag > g.mag * .4) { b.cd = .8; return; } b.mag = g.mag; b.reT = 0; b.hp = Math.min(100, b.hp + 15); botEv(b, 'b', 10, r2(P.x), r2(b.y), r2(P.z)); }
+  else if (b.ch === TANIA) { const g = GUNS[b.wp]; if (b.hp > 80 && b.reT <= 0 && b.mag > g.mag * .4) { b.cd = .8; return; } b.mag = g.mag; b.reT = 0; b.hp = Math.min(100, b.hp + 40); botEv(b, 'b', 10, r2(P.x), r2(b.y), r2(P.z)); }
   else if (b.ch === SCHINO) { if (d > 10) return; b.warpT = MOON_WAIT; botEv(b, 'b', 9, r2(P.x), r2(b.y), r2(P.z)); }
   else { if (d > 8) return; b.vape = VAPE_T; b.tk = .35; botEv(b, 'b', 7, r2(P.x), r2(b.y), r2(P.z)); }
   b.cd = botRage(b) ? 1.4 : CHARS[b.ch].cd * (1.5 - b.lv * .25);
