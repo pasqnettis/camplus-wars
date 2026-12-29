@@ -114,9 +114,9 @@
   .go:focus-visible { background: #fff; outline: 3px solid var(--hot); outline-offset: -6px; }
   .card .padhead { font-size: 19px; font-weight: 900; font-stretch: 110%; color: var(--ink); margin: 18px 0 8px; }
   .card .padline { font-size: 16px; color: var(--acid); font-weight: 600; margin: 0 0 16px; }
-  .chars { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; max-width: 620px; margin: 0 0 12px; }
+  .chars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; max-width: 620px; margin: 0 0 12px; }
   .char { padding: 0 0 7px; border: 0; background: rgba(190,240,236,.1); color: var(--ink); font-family: var(--font); font-stretch: 80%; cursor: pointer; text-align: center; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
-  .char img { display: block; height: 90px; width: 100%; object-fit: cover; object-position: 50% 30%; background: linear-gradient(180deg, rgba(47,240,220,.3), rgba(3,20,25,.1)); }
+  .char img { display: block; height: 68px; width: 100%; object-fit: cover; object-position: 50% 30%; background: linear-gradient(180deg, rgba(47,240,220,.3), rgba(3,20,25,.1)); }
   .char strong { display: flex; align-items: center; justify-content: center; min-height: 32px; font-size: 14px; font-stretch: 60%; font-weight: 900; line-height: 1.02; padding: 5px 2px 0; }
   .char:hover { background: rgba(190,240,236,.22); }
   .char[aria-pressed=true] { background: var(--acid); color: #0c1a08; }
@@ -216,6 +216,8 @@
   .radar canvas { display: block; }
   .radar b { position: absolute; left: 20px; top: 4px; font: 900 13px/1 var(--font); color: #ff5c6c; }
   .radar b[hidden] { display: none; }
+  #ragefx { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, rgba(255,40,10,.05) 35%, rgba(190,10,0,.62) 100%); }
+  #ragefx.on { opacity: 1; }
   #stunfx { position: absolute; inset: 0; opacity: 0; transition: opacity .15s; overflow: hidden; }
   #stunfx.on { opacity: .8; }
   #songfx { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; background: radial-gradient(ellipse at center, rgba(255,138,154,0) 48%, rgba(190,40,80,.5) 100%); }
@@ -325,6 +327,7 @@
     #overlay { background: linear-gradient(180deg, rgba(3,20,25,.25), rgba(3,20,25,.8) 55%); }
   }
   @media (max-width: 480px) { .chars { grid-template-columns: repeat(5, minmax(0, 1fr)); } .char img { height: 84px; } .keys { grid-template-columns: auto 1fr; } }
+  @media (max-height: 830px) { .char img { height: 50px; } .map { height: 58px; min-height: 0; } .chars, .maps { margin-bottom: 8px; } }
   @media (prefers-reduced-motion: reduce) { .kp { animation-name: kpfade; } .kp .face span:nth-child(n), .kp .face i { animation: none; } .kp .face i { transform: rotate(-23deg); } #banner, #cross { transition: none; } #stunfx.on i { animation: none; } }
 </style>
 </head>
@@ -336,6 +339,7 @@
     <div id="vignette"></div>
     <div id="gasfx"></div>
     <div id="goldfx"></div>
+    <div id="ragefx"></div>
     <div id="stunfx"><i></i></div>
     <div id="songfx"></div>
     <div id="cross"><i></i><i></i><i></i><i></i></div>
@@ -430,7 +434,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v37</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v39</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -2199,6 +2203,9 @@ function sound(kind, a) {
     case 'rotor': for (let k = 0; k < 26; k++) noise(k % 2 ? 420 : 560, 180, .3 * Math.min(1, (k + 3) / 8) * Math.min(1, (28 - k) / 10), .034, 'lowpass', k * .05, 1.4); tone('sawtooth', 70, 210, .5, .12, 0, .05); tone('sawtooth', 210, 95, .9, .08, .5, .02); noise(400, 2400, .16, .5, 'bandpass', 0, .8, .1); break;
     case 'beer': clack(2300, .4); noise(6500, 2600, .2, .5, 'highpass', .02, .6, .01); for (let k = 0; k < 4; k++) { tone('sine', 190 + k * 14, 330 + k * 10, .1, .32, .3 + k * .17); noise(500, 900, .08, .07, 'bandpass', .3 + k * .17, 2); } tone('sawtooth', 108, 74, .34, .16, 1.12, .03); tone('sawtooth', 113, 70, .34, .12, 1.12, .03); break;
     case 'fart': { let t = 0, f = 128; for (let k = 0; k < 17; k++) { const d = .026 + Math.random() * .03; tone('sawtooth', f * vary(.24), f * .72, d + .02, .26 * (1 - k / 24), t); if (k % 3 === 0) noise(420, 160, .15, d, 'lowpass', t, 2); t += d; f *= .967; } noise(2400, 800, .07, .7, 'bandpass', .12, .7, .1); break; }
+    case 'coin': bell(1976 * v, .12, .14); bell(2637 * v, .08, .2, .05); break;
+    case 'coins': for (let k = 0; k < 8; k++) bell(1800 * vary(.5), .09, .12, k * .05); bell(2093, .13, .4, .4); break;
+    case 'pig': noise(5200, 2200, .4, .12, 'highpass'); for (let k = 0; k < 14; k++) bell(2100 * vary(.7), .07, .13, .05 + k * .045); tone('sawtooth', 700, 1500, .16, .12, 0, .02); tone('sawtooth', 1500, 620, .26, .12, .16, .02); break;
     case 'cough': noise(1300, 420, .34, .1, 'bandpass', 0, 1.4); thump(190, .22, .08); noise(1100, 380, .28, .12, 'bandpass', .19, 1.4); break;
     case 'plate': bell(1900 * v, a ? .16 : .1, .14); noise(5200, 3000, a ? .3 : .1, a ? .12 : .04, 'highpass'); if (a) for (let k = 0; k < 5; k++) bell(2400 * vary(.8), .05, .09, .05 + k * .05); break;
     case 'beep': tone('square', 1320, 1320, .05, .07); tone('square', 1760, 1760, .06, .07, .08); break;
@@ -2306,18 +2313,30 @@ const CHARS = [
   { name: 'Fede Zeta', base: 'Turbo sprint', cd: 9, special: 'Scratch card', time: 5.75, about: ['Blazing speed that hurts whoever you touch', '85% chance to win: immortal, endless ammo'], c: 0x62ff8e },
   { name: 'Daddy il Presidente', base: 'Toxic vape', cd: 12, special: 'Business call', time: 14, about: ['A toxic cloud that moves with you for 5 s', 'Pick up to three missile strikes on a map'], c: 0xc79bff },
   { name: 'Franco', base: 'Harassment', cd: 8, special: 'Esplosioni di allegria', time: 6, about: ['Teleport 5 metres in front of someone in your view, up to 20 metres away', 'Sings off-key: everyone within 9 metres covers their ears and can’t use weapons'], c: 0xffa0a8 },
-  { name: 'Schino', base: 'Trouser flash', cd: 11, special: 'Pizza gun', time: 14, about: ['Drops his trousers: rivals looking at him within 12 metres cover their eyes for 2 seconds', 'A mounted gun that fires pizza. Walk away from it and come back while it lasts'], c: 0xff9a4a }];
-const ABN = ['polenta cannon', 'ogre', 'Picci', 'food theft', 'bionic dash', 'toxic fart', 'explosive carbonara', 'turbo sprint', 'toxic vape', 'business call', 'pizza gun'];
+  { name: 'Schino', base: 'Trouser flash', cd: 11, special: 'Pizza gun', time: 14, about: ['Drops his trousers: rivals looking at him within 12 metres cover their eyes for 2 seconds', 'A mounted gun that fires pizza. Walk away from it and come back while it lasts'], c: 0xff9a4a },
+  { name: 'Marcotto', base: 'Poop bomb', cd: 8, special: 'Rage', time: 10, about: ['Throws a steaming poop: it bursts, and the mess slows whoever steps in it', 'Sees red: runs while shooting, hits harder the more hurt he is, and throws poop almost non-stop'], c: 0xc8643a },
+  { name: 'Taniotta', base: 'Braccino corto', cd: 10, special: 'Salvadanaio', time: 9, about: ['Too tirchia to waste a thing: every bullet comes back, pickups within 25 metres fly to her, +15 health', 'Most damage goes into her piggy bank, not her health. Then she smashes it: the more it saved, the bigger the bang'], c: 0xff8fb0 }];
+const ABN = ['polenta cannon', 'ogre', 'Picci', 'food theft', 'bionic dash', 'toxic fart', 'explosive carbonara', 'turbo sprint', 'toxic vape', 'business call', 'pizza gun', 'poop bomb', 'piggy bank'];
 const AB = 40, weaponName = i => GUNS[i] ? GUNS[i].name : ABN[i - AB] || 'something odd';
 const hero = { map: 0, big: 0, ch: 0, hitW: -1, picShots: 0 };
 try { hero.ch = Math.max(0, Math.min(CHARS.length - 1, parseInt(localStorage.getItem('duskyard-char') || '0', 10) || 0)); hero.map = Math.max(0, Math.min(5, parseInt(localStorage.getItem('duskyard-map') || '0', 10) || 0)); } catch (e) {}
 const ogreOn = () => hero.ch === 1 && state.spT > 0;
-const NOCHARGE = new Set([0, 1, 2, 6, 9, 10]);   // specials don't pay for the next special
+const MARCO = 9, TANIA = 10, rageOn = () => hero.ch === MARCO && state.spT > 0, pigOn = () => hero.ch === TANIA && state.spT > 0;
+const rageK = hp => 1.2 + .3 * (1 - Math.max(0, Math.min(1, hp / 100)));   // Marcotto: 20% harder when healthy, up to 50% when nearly down
+// what a special adds to a bullet; `capped` keeps one body shot from taking out a healthy player
+function gunBoost(dmg, capped) { const k = beerOn() ? 1.25 : rageOn() ? rageK(player.hp) : 1; return capped && dmg < 95 && dmg * k > 95 ? 95 / dmg : k; }
+const NOCHARGE = new Set([0, 1, 2, 6, 9, 10, 12]);   // specials don't pay for the next special
 function addCharge(d) { if (hero.hitW >= AB) { if (NOCHARGE.has(hero.hitW - AB)) return; if (NET.dm) d *= .6; } if (state.spT <= 0 && state.dead <= 0) state.charge = Math.min(100, state.charge + d * (NET.dm ? .12 : .06)); }
 function withHit(code, f) { flushOwn(); hero.hitW = code; f(); flushOwn(); hero.hitW = -1; }
 function flushOwn() { if (NET.on && NET.client) flushHits(); }   // so the kill message names the ability, not the gun
 
 // ---- bodies: big heads, clear shapes, clothes in the player's colour
+const poopParts = (x, y, z, s) => { const S = new THREE.SphereGeometry(1, 12, 8), T = new THREE.TorusGeometry(1, .5, 7, 16), B = 0x6b3d1c, L = 0x7d4a24, H = Math.PI / 2, r = [0, 0, 0]; return [
+  [S, [x, y - .05 * s, z], r, [.1 * s, .045 * s, .1 * s], B, 0], [T, [x, y - .045 * s, z], [H, 0, 0], .078 * s, B, 0], [T, [x + .006 * s, y + .015 * s, z], [H + .1, 0, 0], .056 * s, L, 0], [T, [x - .004 * s, y + .063 * s, z], [H - .12, 0, 0], .036 * s, B, 0], [new THREE.ConeGeometry(.036, .08, 8), [x + .008 * s, y + .112 * s, z], [0, 0, -.35], s, L, 0],
+  ...[-1, 1].flatMap(q => [[S, [x + q * .035 * s, y + .022 * s, z + .078 * s], r, [.022 * s, .028 * s, .014 * s], 0xffffff, .2], [S, [x + q * .033 * s, y + .02 * s, z + .091 * s], r, .01 * s, 0x14141a, 0]])]; };
+const pigParts = (x, y, z, s) => { const S = new THREE.SphereGeometry(1, 14, 10), C = new THREE.CylinderGeometry(1, 1, 1, 12), P = 0xff8fb0, D = 0xe06a90, r = [0, 0, 0]; return [
+  [S, [x, y, z], r, [.13 * s, .115 * s, .15 * s], P, .08], [C, [x, y - .005 * s, z + .15 * s], [Math.PI / 2, 0, 0], [.05 * s, .04 * s, .04 * s], D, .05], ...[-1, 1].flatMap(q => [[S, [x + q * .018 * s, y - .005 * s, z + .172 * s], r, .009 * s, 0x5a2034, 0], [S, [x + q * .058 * s, y + .045 * s, z + .125 * s], r, .014 * s, 0x14141a, 0], [new THREE.ConeGeometry(.035, .06, 4), [x + q * .07 * s, y + .11 * s, z + .06 * s], [.2, 0, q * -.4], s, D, 0], ...[-1, 1].map(k => [C, [x + q * .065 * s, y - .11 * s, z + k * .075 * s], r, [.028 * s, .06 * s, .028 * s], D, 0])]),
+  [_X, [x, y + .114 * s, z - .02 * s], r, [.02 * s, .008 * s, .08 * s], 0x5a2034, 0], [C, [x, y + .15 * s, z - .02 * s], [0, 0, Math.PI / 2], [.045 * s, .01 * s, .045 * s], 0xffc83a, .6]]; };
 const HERO_GEO = {};
 function heroGeo(col, ch, ogre, pose = 0) {
   const key = col + '-' + ch + '-' + (ogre ? 1 : 0) + (pose ? 'p' + pose : ''), ears = pose === 1; if (HERO_GEO[key]) return HERO_GEO[key];
@@ -2326,7 +2345,7 @@ function heroGeo(col, ch, ogre, pose = 0) {
   const face = (y, r, skin, o) => [[S, [0, y, 0], z3, [r, r * 1.1, r], skin, 0], ...both(s => [[S, [s * r * .38, y + r * .12, r * .84], z3, [r * .17, r * .2, r * .12], W, .12], [S, [s * r * .38, y + r * .1, r * .95], z3, r * .085, 0x2a1c14, 0], [X, [s * r * .4, y + r * .46, r * .86], [0, 0, s * -.12], [r * .34, r * .08, r * .1], o.hair, 0], [S, [s * r * .99, y, 0], z3, [r * .14, r * .22, r * .18], skin, 0]]), [S, [0, y - r * .12, r * 1.0], z3, [r * .13, r * .15, r * .14], o.nose || skin, 0], [X, [0, y - r * .5, r * .85], z3, [r * .4, r * .07, r * .1], o.lip || 0x9c4a3c, 0], ...both(s => [[X, [s * r * .27, y - r * .44, r * .82], [0, s * .3, s * .75], [r * .2, r * .07, r * .1], o.lip || 0x9c4a3c, 0]])];
   const specs = (y, r) => [...both(s => [[to(r * .27, r * .055), [s * r * .38, y + r * .1, r * 1.03], z3, 1, K, 0], [X, [s * r * .86, y + r * .14, r * .52], [0, s * -.36, 0], [r * .06, r * .07, r * 1.02], K, 0]]), [X, [0, y + r * .14, r * 1.06], z3, [r * .24, r * .07, r * .06], K, 0]];
   const hx = ch === 2 ? .345 : .275, up = (skin, sleeve, w, y, r) => both(s => [[S, [s * w, y, 0], z3, r * 1.75, sleeve, 0], limb([s * w, y, 0], [s * (w + .17), y + .07, .17], r * 1.3, r * 1.1, sleeve), limb([s * (w + .17), y + .07, .17], [s * (hx + .02), 1.64, .06], r * 1.02, r * .8, skin), [S, [s * hx, 1.7, .03], [0, 0, s * .12], [.045, .115, .09], skin, 0]]);
-  const cover = pose === 4, cs = ch === 6 ? -1 : 1, cw = ch === 7 ? .42 : ch === 1 ? .4 : .33, csk = [0xf3c3a0, 0xeebb98, 0xeebb98, 0xe6b08a, 0xefc09a, 0xe6b08a, 0xe2ad86, 0xe8b18c, 0xe9b48e][ch];
+  const cover = pose === 4, cs = ch === 6 ? -1 : 1, cw = ch === 7 ? .42 : ch === 1 ? .4 : .33, csk = [0xf3c3a0, 0xeebb98, 0xeebb98, 0xe6b08a, 0xefc09a, 0xe6b08a, 0xe2ad86, 0xe8b18c, 0xe9b48e, 0xe88f70, 0xf0c4a4][ch];
   const over = cover ? [limb([cs * cw, 1.36, 0], [cs * (cw + .15), 1.5, .24], .1, .085, ch === 6 ? 0x17181d : col), limb([cs * (cw + .15), 1.5, .24], [cs * .15, 1.69, .33], .075, .06, csk), [S, [cs * .05, 1.695, .31], [0, 0, cs * .05], [.14, .088, .06], csk, 0], ...[0, 1, 2, 3].map(k => [S, [cs * -.095, 1.752 - k * .038, .285], [0, cs * -.35, 0], [.1, .021, .04], csk, 0])] : [];
   const fg = l => cover ? forge([...l.filter(q => !(q[1][2] > .42 && q[1][0] > .1)), ...over]) : forge(ears ? l.filter(q => !(q[1][2] > .42 && q[1][0] > .1)) : l);   // hands on the ears: whatever they held is put away
   const arms = (skin, sleeve, w, y, r = .075) => ears ? up(skin, sleeve, w, y, r) : (cover ? f => f(-cs) : both)(s => [[S, [s * w, y, 0], z3, r * 1.75, sleeve, 0], [cy(r * 1.25, r * 1.1, .3), [s * (w + .02), y - .16, .06], [-.35, 0, s * .1], 1, sleeve, 0], [cy(r, r * .85, .3), [s * (w - .1), y - .24, .27], [H - .25, 0, s * .55], 1, skin, 0], [S, [s * (w - .18), y - .22, .43], z3, r * 1.05, skin, 0]]);
@@ -2422,6 +2441,21 @@ function heroGeo(col, ch, ogre, pose = 0) {
       [cy(.255, .215, .56), [0, 1.18, 0], z3, [1, 1, .73], col, 0], [cy(.115, .14, .07), [0, 1.45, 0], z3, [1, 1, .88], dim, 0], [cy(.12, .12, .02, 3), [0, 1.24, .185], [H + .04, 0, Math.PI], [.8, 1, 1.12], 0xffc843, .25], [X, [0, 1.312, .19], z3, [.185, .034, .03], 0xc98238, .1], ...[[-.032, 1.275], [.034, 1.262], [0, 1.21]].map(([x, y]) => [cy(.018, .018, .02, 8), [x, y, .194], [H, 0, 0], 1, 0xd2301f, .3]),
       ...hips, ...(down ? tada : arms(sk, col, .32, 1.36, .072))]);
     l1 = l2 = down ? forge([[cy(.125, .13, .2), [0, -.09, 0], z3, 1, SH, 0], [cy(.1, .085, .3), [0, -.27, 0], z3, 1, sk, 0], [cy(.08, .062, .3), [0, -.56, 0], z3, 1, sk, 0], [cy(.13, .15, .07), [0, -.7, .01], z3, 1, JN, 0], [cy(.155, .165, .05), [0, -.735, .015], z3, 1, 0x456892, 0], [X, [0, -.81, .05], z3, [.17, .1, .33], 0xd8382c, 0], [X, [0, -.855, .05], z3, [.175, .03, .34], W, 0]]) : leg(JN, 0xd8382c);
+  } else if (ch === 9) {
+    // Marcotto: red in the face, teeth clenched, steam coming out of his ears, and a poop in his hand
+    const sk = 0xe88f70, HR = 0x2a1a12, spikes = []; for (let i = 0; i < 17; i++) { const a = i * 2.4, q = .04 + i / 17 * .19; spikes.push([co(.045, .15, 5), [Math.sin(a) * q, 1.985 - q * q * 2.6, Math.cos(a) * q - .035], [Math.cos(a) * q * 3.4, 0, -Math.sin(a) * q * 3.4], 1, i % 3 ? HR : 0x3d281c, 0]); }
+    body = fg([...face(1.68, .24, sk, { hair: HR, nose: 0xe0705a, lip: 0x7a2a22 }), [S, [0, 1.8, -.045], z3, [.257, .19, .247], HR, 0], ...spikes,
+      ...both(q => [[X, [q * .088, 1.782, .232], [0, 0, q * .52], [.145, .042, .045], HR, 0], [S, [q * .15, 1.635, .165], z3, [.055, .045, .045], 0xe8604a, .05], [S, [q * .32, 1.75, -.02], z3, [.055, .04, .045], W, .5], [S, [q * .4, 1.8, -.03], z3, [.07, .055, .06], W, .4], [S, [q * .49, 1.87, -.04], z3, [.05, .042, .045], W, .3]]),
+      [X, [0, 1.562, .222], z3, [.135, .055, .03], W, .1], [X, [0, 1.562, .238], z3, [.135, .007, .006], 0x3a1a16, 0], ...[-1, 0, 1].map(k => [X, [k * .034, 1.562, .238], z3, [.006, .055, .006], 0x3a1a16, 0]),
+      [cy(.29, .22, .57), [0, 1.17, 0], z3, [1, 1, .74], col, 0], [cy(.12, .14, .07), [0, 1.45, 0], z3, [1, 1, .88], dim, 0], [X, [0, 1.17, .2], [0, 0, .78], [.3, .06, .03], 0xffc83a, .25], [cy(.215, .215, .1), [0, .87, 0], z3, [1, 1, .74], 0x3a2f28, 0], ...arms(sk, col, .35, 1.37, .082), ...(ears ? [] : poopParts(.17, 1.27, .53, 1.25))]);
+    l1 = l2 = leg(0x3a2f28, 0xf0ece2, 1.05);
+  } else if (ch === 10) {
+    // Taniotta: long hair, the price tag still on her top so that it can go back to the shop, and a piggy bank she never lets go of
+    const sk = 0xf0c4a4, HR = 0x5a3320, H2 = 0x6e4229;
+    body = fg([...face(1.68, .23, sk, { hair: HR, nose: 0xe8b090, lip: 0xc8405a }), [S, [0, 1.795, -.05], z3, [.258, .2, .25], HR, 0], [S, [0, 1.56, -.14], z3, [.25, .36, .13], HR, 0], ...both(q => [limb([q * .2, 1.86, .04], [q * .25, 1.6, .03], .07, .065, H2), limb([q * .25, 1.6, .03], [q * .215, 1.3, .1], .065, .035, HR), [S, [q * .1, 1.88, .15], [.3, 0, q * -.5], [.13, .05, .08], H2, 0], [S, [q * .14, 1.63, .175], z3, [.045, .032, .035], 0xf09a90, 0], [X, [q * .088, 1.733, .222], [0, 0, q * .1], [.08, .016, .02], sk, 0], [S, [q * .235, 1.6, .06], z3, .022, 0xffc83a, .5]]),
+      [cy(.235, .19, .55), [0, 1.17, 0], z3, [1, 1, .72], col, 0], [cy(.21, .27, .2), [0, .87, 0], z3, [1, 1, .78], dim, 0], [cy(.1, .12, .06), [0, 1.45, .01], z3, 1, sk, 0], [cy(.196, .196, .035), [0, .97, 0], z3, [1, 1, .76], 0x2a2622, 0], [X, [0, .97, .15], z3, [.055, .05, .02], 0xffc83a, .4],
+      [cy(.004, .004, .09, 4), [-.15, 1.31, .185], [0, 0, .4], 1, 0xe03a3a, 0], [X, [-.13, 1.2, .195], [-.06, 0, .12], [.1, .14, .008], 0xfbf7ea, .15], [X, [-.13, 1.215, .201], [-.06, 0, .12], [.07, .016, .004], 0xe03a3a, .3], [X, [-.13, 1.18, .202], [-.06, 0, .12], [.05, .01, .004], 0x5a6470, 0], ...arms(sk, col, .3, 1.36, .064), ...(ears ? [] : pigParts(.17, 1.3, .54, .95))]);
+    l1 = l2 = leg(0x4a4660, 0x2a2622, .88);
   } else {
     // Pasquale: glasses, a bowl cut and his maths book
     const sk = 0xefc09a;
@@ -2489,11 +2523,11 @@ const blobs = [], pools = [], blobMat = new THREE.MeshStandardMaterial({ color: 
 for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.24, 1), blobMat); m.visible = false; m.castShadow = true; scene.add(m); blobs.push({ m, v: new THREE.Vector3(), alive: false }); }
 const poolGeo = new THREE.CircleGeometry(1, 40); poolGeo.rotateX(-Math.PI / 2);
 for (let i = 0; i < 12; i++) {
-  const m = new THREE.Mesh(poolGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { uT: U.uT, k: { value: 0 }, sd: { value: i * 3.7 } }, vertexShader: 'varying vec2 p; void main(){ p=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: GL_NOISE + 'uniform float uT; uniform float k; uniform float sd; varying vec2 p; void main(){ float r=length(p), a=atan(p.y,p.x); float e=.74+.24*vn(vec2(cos(a),sin(a))*2.2+sd); float s=smoothstep(e,e-.06,r); float b=vn(p*7.+sd+vec2(0.,uT*.25)), h=smoothstep(.62,.8,vn(p*4.-uT*.2+sd)); vec3 c=mix(vec3(.86,.5,.06),vec3(1.05,.78,.18),b)+h*.3; c*=.72+.28*smoothstep(e,e-.25,r); gl_FragColor=vec4(c,s*k*.96); }' }));
+  const m = new THREE.Mesh(poolGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { uT: U.uT, k: { value: 0 }, sd: { value: i * 3.7 }, poo: { value: 0 } }, vertexShader: 'varying vec2 p; void main(){ p=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: GL_NOISE + 'uniform float uT; uniform float k; uniform float sd; uniform float poo; varying vec2 p; void main(){ float r=length(p), a=atan(p.y,p.x); float e=.74+.24*vn(vec2(cos(a),sin(a))*2.2+sd); float s=smoothstep(e,e-.06,r); float b=vn(p*7.+sd+vec2(0.,uT*.25)), h=smoothstep(.62,.8,vn(p*4.-uT*.2+sd)); vec3 c=mix(vec3(.86,.5,.06),vec3(1.05,.78,.18),b)+h*.3; c=mix(c,mix(vec3(.13,.06,.02),vec3(.32,.17,.07),b)+h*.1,poo); c*=.72+.28*smoothstep(e,e-.25,r); gl_FragColor=vec4(c,s*k*.96); }' }));
   m.visible = false; scene.add(m); pools.push({ m, x: 0, y: 0, z: 0, t: 0, r: 4 });
 }
-function lobPolenta(o, v, ghost, owner) { const b = blobs.find(q => !q.alive); if (!b) return; b.alive = b.m.visible = true; b.ghost = ghost; b.owner = owner || ''; b.t = 0; b.m.position.copy(o); b.v.copy(v); }
+function lobPolenta(o, v, ghost, owner, poo) { const b = blobs.find(q => !q.alive); if (!b) return; b.g0 = b.g0 || b.m.geometry; b.poo = !!poo; b.m.geometry = poo ? POOP_GEO : b.g0; b.m.material = poo ? propMat : blobMat; b.alive = b.m.visible = true; b.ghost = ghost; b.owner = owner || ''; b.t = 0; b.m.position.copy(o); b.v.copy(v); }
 function areaHit(p, r, dmg, stun, code) {
   let any = false;
   withHit(code, () => { for (const e of [...enemies]) { if (e.dying) continue; const d = Math.hypot(e.pos.x - p.x, (e.y + 1 - p.y) * .8, e.pos.z - p.z); if (d > r || !segLOS(p.x, p.y + .3, p.z, e.pos.x, e.y + 1, e.pos.z)) continue; if (stun) stunFoe(e, stun, stun * .4); damageEnemy(e, dmg * (1 - d / r * .5), false); any = true; } });
@@ -2502,9 +2536,9 @@ function areaHit(p, r, dmg, stun, code) {
 }
 function splat(b) {
   const p = b.m.position; b.alive = b.m.visible = false; const y = Math.max(-3, surfaceAt(p.x, p.z, p.y + .3, .4));
-  burst(p, 'polenta', 23, 11); ring({ x: p.x, y, z: p.z }, 5.5, 0xffb81e, .5); shock(p, 2.4); boomLight.color.setHex(0xffb030); boomLight.position.set(p.x, p.y + 1, p.z); boomLight.intensity = 2.5; sfx('splat', 0, p);
-  const q = pools.reduce((a, c) => c.t < a.t ? c : a); q.t = 6; q.x = p.x; q.y = y; q.z = p.z; q.ghost = b.ghost; q.m.visible = true; q.m.position.set(p.x, y + .035, p.z);
-  if (!b.ghost) areaHit(p, 4.6, 115, 0, AB); else if (myBot(b.owner)) botArea(BOT.sims.get(b.owner), p.x, p.y, p.z, 4.6, 69, .5, AB, true);
+  const poo = b.poo, R = poo ? 3.4 : 4.6, code = poo ? AB + 11 : AB; burst(p, poo ? 'poop' : 'polenta', 23, 11); ring({ x: p.x, y, z: p.z }, R + .9, poo ? 0x9a5a2c : 0xffb81e, .5); shock(p, poo ? 1.4 : 2.4); if (!poo) { boomLight.color.setHex(0xffb030); boomLight.position.set(p.x, p.y + 1, p.z); boomLight.intensity = 2.5; } sfx('splat', 0, p);
+  const q = pools.reduce((a, c) => c.t < a.t ? c : a); q.t = 6; q.x = p.x; q.y = y; q.z = p.z; q.ghost = b.ghost; q.poo = poo; q.r = poo ? 3 : 4; q.m.material.uniforms.poo.value = poo ? 1 : 0; q.m.visible = true; q.m.position.set(p.x, y + .035, p.z);
+  if (!b.ghost) areaHit(p, R, poo ? 60 : 115, 0, code); else if (myBot(b.owner)) botArea(BOT.sims.get(b.owner), p.x, p.y, p.z, R, poo ? 36 : 69, .5, code, true);
 }
 function inPolenta(x, y, z, ghostOnly) { for (const q of pools) if (q.t > 0 && (!ghostOnly || q.ghost) && Math.abs(y - q.y) < 1 && Math.hypot(x - q.x, z - q.z) < q.r * .85) return true; return false; }
 
@@ -2887,6 +2921,38 @@ function stepSchino(dt) {
   beltView.visible = state.moonT > 0 && state.dead <= 0; if (beltView.visible) { const t = 1 - state.moonT, k = Math.min(1, Math.max(0, t - .25) / .55); beltView.position.set(0, -.27 - k * k * .55, -.6); beltView.rotation.set(.35, 0, Math.sin(t * 34) * .05 * (1 - k)); }
 }
 
+// ---- Marcotto and Taniotta
+Object.assign(sparkMats, { poop: { color: hot(0x7a4420, 1) }, stink: { color: hot(0x9dbb2a, 1.1) }, coin: { color: hot(0xffc83a, 2) } });
+const POOP_GEO = forge(poopParts(0, 0, 0, 2.3)), viewOf = parts => { const m = new THREE.Mesh(forge(parts), propMat); m.visible = false; camera.add(m); NOMIRROR.push(m); return m; };
+const poopView = viewOf([...poopParts(0, .09, 0, 1.15), [_X, [0, -.01, 0], [0, 0, 0], [.17, .045, .15], 0xe88f70, 0], [_X, [.09, .03, .02], [0, 0, .3], [.03, .07, .09], 0xe88f70, 0], limb([0, -.03, .05], [-.16, -.36, .4], .05, .068, 0xa8382a)]);
+const pigView = viewOf([...pigParts(0, 0, 0, 1), [new THREE.SphereGeometry(1, 10, 8), [-.12, -.03, .03], [0, 0, 0], [.04, .06, .08], 0xf0c4a4, 0], [new THREE.SphereGeometry(1, 10, 8), [.12, -.03, .03], [0, 0, 0], [.04, .06, .08], 0xf0c4a4, 0], limb([-.14, -.05, .06], [-.3, -.4, .4], .042, .06, 0x2f8f7a), limb([.14, -.05, .06], [.2, -.42, .42], .042, .06, 0x2f8f7a)]);
+const armView = viewOf([[new THREE.SphereGeometry(1, 12, 8), [0, 0, 0], [0, 0, 0], [.06, .055, .07], 0xf0c4a4, 0], ...[-1, 0, 1].map(k => [_X, [k * .032, .02, -.06], [.4, 0, 0], [.026, .03, .06], 0xf0c4a4, 0]), [new THREE.CylinderGeometry(.045, .045, .01, 18), [0, .075, -.04], [1.2, 0, .2], 1, 0xffc83a, .7], limb([0, -.02, .05], [-.05, -.12, .22], .045, .055, 0xf0c4a4), limb([-.04, -.1, .19], [-.12, -.36, .5], .065, .08, 0x2f8f7a)]);
+function throwPoop() {
+  aimDir(0, _dir); const o = spawnPoint(_dir, .7).clone(); o.y -= .12; _ab.copy(_dir).multiplyScalar(22); _ab.y += 2.6; lobPolenta(o, _ab, false, '', true);
+  ev('q', ...[o.x, o.y, o.z, _ab.x, _ab.y, _ab.z].map(r2), 1); state.pooT = .35; sfx('fart'); sfx('throw'); rumble(.5, .4, 160);
+}
+function coinFx(x, y, z) { ring({ x, y, z }, 3, 0xffc83a, .5); _ab.set(x, y + 1.1, z); burst(_ab, 'coin', 14, 6); sfx('coins', 0, _ab); }
+function shortArm() {   // everything lying around that she still has room for comes to her
+  const P = player.pos, room = { medkit: state.med < MAX_MED, grenade: state.gren < MAX_GREN, smoke: state.smoke < MAX_SMOKE }; let n = 0;
+  for (const g of state.arms) state.ammo[g] = GUNS[g].mag; state.reloading = 0; player.hp = Math.min(maxHp(), player.hp + 15);
+  for (const k of pickups) { const q = k.m.position; if (!room[k.kind] || Math.hypot(q.x - P.x, q.z - P.z) > 25) continue; k.pull = true; n++; beam(q.x, q.y, q.z, P.x, player.y + 1, P.z, .03, sparkMats.coin.color, .3); }
+  coinFx(P.x, player.y, P.z); ev('b', 10, r2(P.x), r2(player.y), r2(P.z)); state.grabT = .8; state.note = n ? `Nothing wasted: ${n} ${n === 1 ? 'pickup' : 'pickups'} on the way` : 'Not one bullet wasted'; state.noteT = 1.6; rumble(.3, .5, 180);
+}
+const PIG_R = 7.5, pigHit = s => 70 + s * 1.3;
+function pigFx(x, y, z) { const p = new THREE.Vector3(x, y + .9, z); explode(p, 4.6, 0, 0, true); burst(p, 'coin', 23, 14); burst(p, 'coin', 20, 8); ring({ x, y, z }, PIG_R, 0xff8fb0, .55); ring({ x, y, z }, PIG_R * .6, 0xffc83a, .4); sfx('pig', 0, p); }
+function smashPig() { const P = player.pos, y = player.y, s = state.saved || 0; state.saved = 0; endSpecial(); pigFx(P.x, y, P.z); ev('b', 11, r2(P.x), r2(y), r2(P.z)); rumble(1, .8, 320); areaHit({ x: P.x, y: y + .6, z: P.z }, PIG_R, pigHit(s), .8, AB + 12); updateHUD(); }
+function botPig(b) { const s = b.saved || 0, P = b.pos; b.saved = 0; botEv(b, 'b', 11, r2(P.x), r2(b.y), r2(P.z)); botArea(b, P.x, b.y + .6, P.z, PIG_R, pigHit(s) * .6, .5, AB + 12, true); }
+const botRage = b => b.ch === MARCO && b.spT > 0;
+function stepDuo(dt) {
+  const up = state.dead <= 0, rage = rageOn() && up, pig = pigOn() && up; state.pooT = Math.max(0, (state.pooT || 0) - dt); state.grabT = Math.max(0, (state.grabT || 0) - dt);
+  for (const k of pickups) if (k.pull && up) { const q = k.m.position, w = Math.min(1, dt * 7); q.x += (player.pos.x - q.x) * w; q.z += (player.pos.z - q.z) * w; k.y0 += (player.y - k.y0) * w; }
+  $('ragefx').classList.toggle('on', rage); if (rage) state.shake = Math.max(state.shake, .05);
+  poopView.visible = up && !(state.deaf > 0) && (state.pooT > 0 || rage && state.abCd < .3); if (poopView.visible) { const t = state.pooT > 0 ? 1 - state.pooT / .35 : 0, k = state.pooT > 0 ? Math.sin(t * Math.PI) : 0; poopView.position.set(-.25 + k * .1, -.33 + k * .16 - (state.pooT > 0 ? t * .25 : 0), -.52 - k * .16); poopView.rotation.set(k * -.5, .25, .08 + (rage ? Math.sin(gameT * 34) * .03 : 0)); }
+  pigView.visible = pig; if (pig) { const s = (state.saved || 0) / 100, h = state.hurt * .03; pigView.scale.setScalar(.72 + s * .3); pigView.position.set(-.27 + Math.sin(gameT * 47) * h, -.17 + Math.abs(Math.sin(gameT * 3)) * .01, -.56); pigView.rotation.set(.1, .45 + Math.sin(gameT * 41) * h * 4, 0); }
+  armView.visible = up && state.grabT > 0; if (armView.visible) { const t = 1 - state.grabT / .8, k = Math.sin(Math.min(1, t * 1.15) * Math.PI); armView.position.set(-.24 + t * .08, -.42 + k * .24, -.42 - k * .1); armView.rotation.set(.2 - k * .3, -.2, 0); }
+}
+function clearDuo() { state.pooT = state.grabT = state.saved = 0; poopView.visible = pigView.visible = armView.visible = false; $('ragefx').classList.remove('on'); }
+
 // ---- the abilities
 const _ab = new THREE.Vector3();
 function doDashFx(x, y, z, dx, dz) { for (let k = 0; k < 6; k++) { const o = (Math.random() - .5) * .7, h = .25 + Math.random() * .9; beam(x - dz * o, y + h, z + dx * o, x + dx * 7.5 - dz * o, y + h, z + dz * 7.5 + dx * o, .025, DASHCOL, .3 + Math.random() * .2); } ring({ x, y, z }, 1.7, 0x2ff0dc, .35); }
@@ -2914,19 +2980,24 @@ function useBase() {
     state.rotor = 1.7; state.crouchLock = false; player.y += .02; player.vy = 11.5; state.onGround = false; state.airT = .01; state.runFx = 1.7; doRotorFx(P.x, player.y, P.z); ev('b', 4, r2(P.x), r2(player.y), r2(P.z)); rumble(.7, 1, 500);
   } else if (hero.ch === 5) {
     state.rushT = RUSH_T; state.rushX = P.x; state.rushZ = P.z; state.rushHit = new Map(); state.runFx = 2; doRushFx(P.x, player.y, P.z); ev('b', 5, r2(P.x), r2(player.y), r2(P.z)); rumble(.6, 1, 300);
-  } else if (hero.ch === 6) {
+  } else if (hero.ch === MARCO) { throwPoop(); }
+  else if (hero.ch === TANIA) { shortArm(); }
+  else if (hero.ch === 6) {
     state.vapeT = VAPE_T; state.vapeTk = .35; state.puffT = 1.2; sfx('vape'); ev('b', 7, r2(P.x), r2(player.y), r2(P.z)); rumble(.3, .3, 300);
   } else {
     doGas(P.x, player.y, P.z, false); ev('b', 3, r2(P.x), r2(player.y), r2(P.z)); rumble(.5, .2, 350);
   }
-  state.abCd = C.cd; updateHUD();
+  state.abCd = rageOn() ? .9 : C.cd; updateHUD();
 }
 function useSpecial() {
   if (state.dead > 0 || state.stun > 0) return; if (hero.ch === 6 && state.spT > 0) { if (tac.open) { endSpecial(); sfx('hangup'); updateHUD(); } return; }
   if (hero.ch === SCHINO && state.spT > 0) { toggleGun(); return; }
+  if (pigOn()) { if (state.spT < CHARS[TANIA].time - .5) smashPig(); return; }
   if (state.spT > 0 || state.scratchT > 0 || state.charge < 100) { sfx('click'); return; }
   if (hero.ch === SCHINO) { if (!state.onGround) { sfx('click'); state.note = 'Land first'; state.noteT = 1; return; } state.charge = 0; state.spT = CHARS[SCHINO].time; hero.tur = gunSpot(player.pos.x, player.y, player.pos.z, player.yaw); hero.tur.py = player.y; state.reloading = 0; state.burst = 0; state.zoom = 0; state.moonT = 0; state.fireCd = .45; sfx('pizzaup'); showBanner('Pizza gun', `Fire away. ${padKeys()[1]} to leave it`); bannerT = 1.4; NET.sendT = 0; updateHUD(); return; }
   if (hero.ch === 6) { state.charge = 0; state.spT = CHARS[6].time; state.pol = 3; state.callT = 1; state.reloading = 0; state.clickT = 0; sfx('ringtone'); showBanner('Business call', 'Choose where the missiles land'); bannerT = 1; updateHUD(); return; }
+  if (hero.ch === MARCO) { const P = player.pos; state.charge = 0; state.spT = CHARS[MARCO].time; state.abCd = 0; state.shake = 1; column(P.x, player.y, P.z, 0xff2a10); ring({ x: P.x, y: player.y, z: P.z }, 4, 0xff2a10, .5); sfx('ogre'); rumble(1, 1, 400); showBanner('Rage', `${padKeys()[0]} throws poop, again and again`); bannerT = 1.4; updateHUD(); return; }
+  if (hero.ch === TANIA) { state.charge = 0; state.spT = CHARS[TANIA].time; state.saved = 0; sfx('coins'); showBanner('Salvadanaio', `Get hit to save up. ${padKeys()[1]} smashes it`); bannerT = 1.4; updateHUD(); return; }
   if (hero.ch === 7) { state.charge = 0; state.spT = CHARS[7].time; hero.songT = hero.songD = 0; showBanner('<span style=font-size:.55em>Esplosioni di allegria</span>', 'No one near you can shoot'); bannerT = 1; updateHUD(); return; }
   if (hero.ch === 5) { state.charge = 0; state.scratchT = 1.9; state.cardWin = Math.random() < WIN_P; state.cardSy = [['7', '3', '7'], ['7', '7', '4'], ['2', '7', '7'], ['9', '5', '7']][Math.random() * 4 | 0]; paintCard(0); sfx('scratch'); return; }
   const C = CHARS[hero.ch], P = player.pos; state.charge = 0; state.spT = C.time; state.airT = 0; state.reloading = 0; showBanner(C.special, ['Fire to launch', 'Jump to crush, fire to punch', 'Picci has your back', 'No reloading, harder hits', 'Fire to throw a plate'][hero.ch]); bannerT = 1.4; if (hero.ch === 0 || hero.ch === 4) sfx('unlock');
@@ -2962,11 +3033,11 @@ function specialWeapon() {
 function landSlam() { const P = player.pos; doSlamFx(P.x, player.y, P.z); ev('l', r2(P.x), r2(player.y), r2(P.z)); rumble(1, 1, 300); areaHit({ x: P.x, y: player.y + .6, z: P.z }, 6.5, 100, 1, AB + 1); }
 function stepAbilities(dt) {
   const P = player.pos, cam = camera.position; state.abCd = Math.max(0, state.abCd - dt); state.stun = Math.max(0, state.stun - dt); state.noteT = Math.max(0, state.noteT - dt);
-  if (state.dead > 0) endSpecial(); else if (state.spT > 0) { state.spT -= dt; if (state.spT <= 0) { state.spT = .001; endSpecial(); } } else if (state.running && (state.wave > 0 || NET.dm)) state.charge = Math.min(100, state.charge + dt * 1.25);
+  if (state.dead > 0) endSpecial(); else if (state.spT > 0) { state.spT -= dt; if (state.spT <= 0) { state.spT = .001; if (hero.ch === TANIA) smashPig(); else endSpecial(); } } else if (state.running && (state.wave > 0 || NET.dm)) state.charge = Math.min(100, state.charge + dt * 1.25);
   if (state.dashT > 0) withHit(AB + 4, () => { for (const e of enemies) if (!e.dying && !state.dashHit.has(e) && Math.abs(e.y - player.y) < 1.5 && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 1.5) { state.dashHit.add(e); damageEnemy(e, 45, false); burst(chest(e), 'arc', 5); hitFeedback(1); } });
   // blobs and pools
-  for (const b of blobs) { if (!b.alive) continue; b.t += dt; b.v.y -= 11 * dt; const p = b.m.position; p.addScaledVector(b.v, dt); b.m.rotation.x += dt * 7; b.m.scale.set(1 + Math.sin(b.t * 22) * .16, 1 - Math.sin(b.t * 22) * .16, 1); if (Math.random() < dt * 40) burst(p, 'polenta', 1, 1.5); let hit = p.y < -6 || b.t > 5 || solidPoint(p.x, p.y, p.z) || (b.ghost && NET.dm && nearMe(p, .8)); if (!hit) for (const e of enemies) if (!e.dying && chest(e).distanceTo(p) < 1.05) { hit = true; break; } if (hit) { p.addScaledVector(b.v, -dt); splat(b); } }
-  for (const q of pools) { if (q.t <= 0) continue; q.t -= dt; const g = Math.min(1, (6 - q.t) * 5); q.m.scale.setScalar(q.r * (.4 + g * .6)); q.m.material.uniforms.k.value = Math.min(1, q.t * 1.5); if (q.t <= 0) q.m.visible = false; }
+  for (const b of blobs) { if (!b.alive) continue; b.t += dt; b.v.y -= 11 * dt; const p = b.m.position; p.addScaledVector(b.v, dt); b.m.rotation.x += dt * 7; b.m.scale.set(1 + Math.sin(b.t * 22) * .16, 1 - Math.sin(b.t * 22) * .16, 1); if (Math.random() < dt * 40) burst(p, b.poo ? 'poop' : 'polenta', 1, 1.5); let hit = p.y < -6 || b.t > 5 || solidPoint(p.x, p.y, p.z) || (b.ghost && NET.dm && nearMe(p, .8)); if (!hit) for (const e of enemies) if (!e.dying && chest(e).distanceTo(p) < 1.05) { hit = true; break; } if (hit) { p.addScaledVector(b.v, -dt); splat(b); } }
+  for (const q of pools) { if (q.t <= 0) continue; q.t -= dt; const g = Math.min(1, (6 - q.t) * 5); q.m.scale.setScalar(q.r * (.4 + g * .6)); q.m.material.uniforms.k.value = Math.min(1, q.t * 1.5); if (q.poo && Math.random() < dt * 5) { _ab.set(q.x + (Math.random() - .5) * 3, q.y + .15, q.z + (Math.random() - .5) * 3); burst(_ab, 'stink', 1, 1.6); } if (q.t <= 0) q.m.visible = false; }
   for (const s of snacks) { if (s.t >= 1) continue; s.t += dt / s.d; const t = Math.max(0, s.t), tx = s.to ? s.to.pos.x : cam.x, ty = s.to ? s.to.y + 1.5 : cam.y - .3, tz = s.to ? s.to.pos.z : cam.z, k = t * t; s.m.position.set(s.a.x + (tx - s.a.x) * k, s.a.y + (ty - s.a.y) * k + Math.sin(t * Math.PI) * 1.1, s.a.z + (tz - s.a.z) * k); s.m.rotation.set(t * 9, t * 7, 0); s.m.scale.setScalar(s.to ? 1.3 : 1.3 - t * .7); if (s.t >= 1) s.m.visible = false; }
   let n = 0; for (const e of enemies) if (!e.dying && (e.zap = Math.max(0, (e.zap || 0) - dt)) > 0 && n < stunIcons.length) { const s = stunIcons[n++]; s.visible = true; s.position.set(e.pos.x + Math.sin(gameT * 3 + n) * .12, e.y + 2.35 * e.sc, e.pos.z); s.material.rotation = Math.sin(gameT * 4) * .15; } while (n < stunIcons.length) stunIcons[n++].visible = false;
   // your Picci
@@ -2975,7 +3046,7 @@ function stepAbilities(dt) {
     const c = best && chest(best); movePicci(picci, tx, player.y + 1.25, tz, c || cam, dt); hero.picT -= dt; if (best && hero.picT <= 0) { hero.picT = .24; hero.picShots++; picciShot(picci, c); withHit(AB + 2, () => damageEnemy(best, 13, false)); sfx('picshot'); }
   }
   // first-person props
-  stepMines(dt); stepClouds(dt); stepFog(dt); stepFede(dt); drawDirs(dt); stepFeed(dt); stepUav(dt); stepDavide(dt); stepSong(dt); stepSchino(dt);
+  stepMines(dt); stepClouds(dt); stepFog(dt); stepFede(dt); drawDirs(dt); stepFeed(dt); stepUav(dt); stepDavide(dt); stepSong(dt); stepSchino(dt); stepDuo(dt);
   state.rotor = Math.max(0, state.rotor - dt); if (state.rotor > 0 && state.rotor < 1.4 && state.onGround) state.rotor = 0; const ro = state.rotor > 0 && state.dead <= 0; myRotor.visible = ro; if (ro) { myRotor.position.set(P.x - Math.sin(player.yaw) * .35, cam.y - .56, P.z - Math.cos(player.yaw) * .35); myRotor.rotation.y += dt * 34; myRotor.scale.setScalar(Math.min(1.15, (1.7 - state.rotor) * 9)); }
   state.drinkT = Math.max(0, state.drinkT - dt); bottleView.visible = state.drinkT > 0 && state.dead <= 0; if (bottleView.visible) { const t = 1.15 - state.drinkT, k = Math.min(1, t * 5, state.drinkT * 5), up = Math.min(1, Math.max(0, t - .18) * 4) * Math.min(1, state.drinkT * 5); bottleView.position.set(-.2 + up * .15, -.5 + k * .27 + up * .1, -.5 + up * .06); bottleView.rotation.set(up * 1.75 + Math.sin(t * 16) * .04 * up, 0, -.12 * (1 - up)); }
   state.throwP = Math.max(0, state.throwP - dt); const pv = hero.ch === 4 && state.pol > 0 && state.dead <= 0 && !(state.deaf > 0); plateView.visible = pv; if (pv) { const k = Math.sin(state.throwP / .3 * Math.PI); plateView.position.set(.22, -.27 - k * .2 + Math.abs(Math.cos(state.bob)) * .01, -.56 - k * .1); plateView.rotation.set(.35, 0, -.08); }
@@ -2986,11 +3057,11 @@ function stepAbilities(dt) {
   if (state.dead <= 0 && ogreOn() && state.onGround && state.airT > .22) landSlam(); state.airT = state.onGround ? 0 : state.airT + dt;
   drawAbil();
 }
-function clearAbilities() { for (const o of dirs) { o.t = 0; o.e.style.opacity = 0; } endSpecial(); for (const m of fogCores) m.visible = false; fogIn.visible = false; for (const q of mines) q.on = q.m.visible = false; for (const o of [myRotor, bottleView, plateView, cardView, vapeView, micView, ...earViews]) o.visible = false; for (const q of songNotes) q.m.visible = false; state.deaf = state.warpT = 0; hero.micK = hero.earK = 0; $('songfx').classList.remove('on'); state.dazT = state.moonT = hero.eyeK = 0; for (const m of eyeViews) m.visible = false; gunView.visible = beltView.visible = false; dropGuns(); closeTac(); for (const q of strikes) q.on = q.m.visible = false; for (const f of fumes) f.s.visible = false; state.vapeT = state.puffT = state.callT = 0; $('gasfx').classList.remove('on'); $('goldfx').classList.remove('on'); state.rushT = state.scratchT = 0; for (const b of blobs) b.alive = b.m.visible = false; for (const q of pools) { q.t = 0; q.m.visible = false; } for (const s of snacks) { s.t = 1; s.m.visible = false; } for (const s of stunIcons) s.visible = false; for (const o of [cannonView, phone, ...fists, picci]) o.visible = false; $('stunfx').classList.remove('on'); }
+function clearAbilities() { clearDuo(); for (const o of dirs) { o.t = 0; o.e.style.opacity = 0; } endSpecial(); for (const m of fogCores) m.visible = false; fogIn.visible = false; for (const q of mines) q.on = q.m.visible = false; for (const o of [myRotor, bottleView, plateView, cardView, vapeView, micView, ...earViews]) o.visible = false; for (const q of songNotes) q.m.visible = false; state.deaf = state.warpT = 0; hero.micK = hero.earK = 0; $('songfx').classList.remove('on'); state.dazT = state.moonT = hero.eyeK = 0; for (const m of eyeViews) m.visible = false; gunView.visible = beltView.visible = false; dropGuns(); closeTac(); for (const q of strikes) q.on = q.m.visible = false; for (const f of fumes) f.s.visible = false; state.vapeT = state.puffT = state.callT = 0; $('gasfx').classList.remove('on'); $('goldfx').classList.remove('on'); state.rushT = state.scratchT = 0; for (const b of blobs) b.alive = b.m.visible = false; for (const q of pools) { q.t = 0; q.m.visible = false; } for (const s of snacks) { s.t = 1; s.m.visible = false; } for (const s of stunIcons) s.visible = false; for (const o of [cannonView, phone, ...fists, picci]) o.visible = false; $('stunfx').classList.remove('on'); }
 let abKey = '';
 function drawAbil() {
   const C = CHARS[hero.ch], rdy = state.abCd <= 0, act = state.spT > 0, full = state.charge >= 100;
-  let a = rdy ? 'Ready' : Math.ceil(state.abCd) + ' s', b = act ? (state.pol ? state.pol + ' left' : Math.ceil(state.spT) + ' s' + (hero.ch === 2 ? ', ' + Math.max(0, Math.ceil(hero.picHp)) + ' hp' : '')) : full ? 'Ready' : Math.floor(state.charge) + '%';
+  let a = rdy ? 'Ready' : Math.ceil(state.abCd) + ' s', b = act ? (state.pol ? state.pol + ' left' : Math.ceil(state.spT) + ' s' + (hero.ch === 2 ? ', ' + Math.max(0, Math.ceil(hero.picHp)) + ' hp' : hero.ch === TANIA ? ', ' + Math.round(state.saved || 0) + ' saved' : '')) : full ? 'Ready' : Math.floor(state.charge) + '%';
   $('abA').style.setProperty('--f', rdy ? 1 : 1 - state.abCd / C.cd); $('abB').style.setProperty('--f', act ? state.spT / C.time : state.charge / 100);
   if (state.scratchT > .6) b = 'Scratching';
   const k = [hero.ch, a, b, rdy, act, full].join(); if (k === abKey) return; abKey = k; $('abAn').textContent = C.base; $('abAs').textContent = a; $('abBn').textContent = C.special; $('abBs').textContent = b; $('abA').classList.toggle('ready', rdy); $('abB').classList.toggle('ready', full || act);
@@ -3003,7 +3074,7 @@ function takePortraits() {
   sc.add(new THREE.HemisphereLight(0xcfeaf0, 0x4a3040, .85)); const k = new THREE.DirectionalLight(0xffe0c4, 1.15), r = new THREE.DirectionalLight(0x5ff0ff, .8); k.position.set(-2, 3, 4); r.position.set(3, 2, -3); sc.add(k, r);
   const rt = new THREE.WebGLRenderTarget(w * S, h * S), buf = new Uint8Array(w * h * S * S * 4), cc0 = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0, 0);
   for (let i = 0; i < CHARS.length; i++) {
-    const G = heroGeo([0x2f9fb0, 0xe0702c, 0xff5ea8, 0x3f8f5a, 0xc8443a, 0x4a62c8, 0xc4202e, 0x2f7fc0, 0x2f8f5a][i], i, false), mat = droneMat(.08, .6), g = new THREE.Group(); mat.userData.dis.value = 0; g.add(new THREE.Mesh(G.body, mat)); const a = new THREE.Mesh(G.l1, mat), b = new THREE.Mesh(G.l2, mat); a.position.set(-.13, .87, 0); b.position.set(.13, .87, .05); b.rotation.x = -.5; g.add(a, b); g.rotation.y = [-.3, .28, -.22, .26, .22, -.2, -.3, -.32, .26][i]; sc.add(g);
+    const G = heroGeo([0x2f9fb0, 0xe0702c, 0xff5ea8, 0x3f8f5a, 0xc8443a, 0x4a62c8, 0xc4202e, 0x2f7fc0, 0x2f8f5a, 0xa8382a, 0x2f8f7a][i], i, false), mat = droneMat(.08, .6), g = new THREE.Group(); mat.userData.dis.value = 0; g.add(new THREE.Mesh(G.body, mat)); const a = new THREE.Mesh(G.l1, mat), b = new THREE.Mesh(G.l2, mat); a.position.set(-.13, .87, 0); b.position.set(.13, .87, .05); b.rotation.x = -.5; g.add(a, b); g.rotation.y = [-.3, .28, -.22, .26, .22, -.2, -.3, -.32, .26, -.24, .24][i]; sc.add(g);
     cam.position.set(0, 1.62, 2.75); cam.lookAt(0, 1.44, 0); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, w * S, h * S, buf);
     const big = document.createElement('canvas'); big.width = w * S; big.height = h * S; const id = new ImageData(new Uint8ClampedArray(buf), w * S, h * S), cv = document.createElement('canvas'); cv.width = w; cv.height = h; big.getContext('2d').putImageData(id, 0, 0); const x = cv.getContext('2d'); x.translate(0, h); x.scale(1, -1); x.drawImage(big, 0, 0, w, h); portraits.push(cv.toDataURL()); sc.remove(g); mat.dispose();
   }
@@ -3875,7 +3946,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 37, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 39, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
@@ -4012,10 +4083,12 @@ function onEvent(p, a) {
     else if (a[2] === 5) doRushFx(n(3), n(4), n(5));
     else if (a[2] === 8) { p.pos.x = p.nx = n(6); p.y = p.ny = n(7); p.pos.z = p.nz = n(8); p.vx = p.vz = 0; doWarpFx(n(3), n(4), n(5), n(6), n(7), n(8)); }
     else if (a[2] === 9) { p.moonT = 1.3; flashFx(n(3), n(4), n(5)); flashFrom(n(3), n(4), n(5), p.id); }
+    else if (a[2] === 10) coinFx(n(3), n(4), n(5));
+    else if (a[2] === 11) pigFx(n(3), n(4), n(5));
     else if (a[2] === 7) sfx('vape', 0, _ab.set(n(3), n(4) + 1.4, n(5)));
     else if (a[2] === 6) { column(n(3), n(4), n(5), 0xffc83a); sfx('jackpot', 0, _ab.set(n(3), n(4) + 1, n(5))); }
   }
-  else if (T === 'q') { sfx('polenta', 0, _na.set(n(2), n(3), n(4))); lobPolenta(_na, _nd.set(n(5), n(6), n(7)).clampLength(0, 32), true, p.id); }
+  else if (T === 'q') { sfx(a[8] === 1 ? 'fart' : 'polenta', 0, _na.set(n(2), n(3), n(4))); lobPolenta(_na, _nd.set(n(5), n(6), n(7)).clampLength(0, 32), true, p.id, a[8] === 1); }
   else if (T === 'm' && typeof a[2] === 'number') { if (strikes.filter(q => q.on && q.owner === p.id).length < 4) addStrike(n(2), n(3), p.id); }
   else if (T === 'w') dropPlate(num(a[2], 0, 1e9), new THREE.Vector3(n(3), n(4), n(5)), new THREE.Vector3(n(6), n(7), n(8)).clampLength(0, 25), p.id);
   else if (T === 'c') { const q = mines.find(o => o.on && o.owner === p.id && o.id === a[2]); if (q) eatPlate(q, n(3), n(4), n(5)); }
@@ -4204,11 +4277,11 @@ function botFoes(b) {
   for (const p of mates()) if (!p.dead && !p.safe && !p.menu && p.id !== b.id) { const s = BOT.sims.get(p.id); o.push({ id: p.id, pos: s ? s.pos : p.pos, y: s ? s.y : p.y, v: Math.hypot(p.vx, p.vz), c: p.crouch ? 1 : 0 }); }
   return o;
 }
-function botDeal(b, id, dmg, head, wp) { let h = b.acc.get(id); if (h && h.wp !== wp) { botFlush(b, id, h); h = null; } if (!h) b.acc.set(id, h = { d: 0, head: 0, wp }); h.d += dmg; if (head) h.head = 1; if (![0, 1, 2, 6, 9, 10].includes(wp - AB) && b.spT <= 0) b.charge = Math.min(100, b.charge + dmg * .12); }
+function botDeal(b, id, dmg, head, wp) { let h = b.acc.get(id); if (h && h.wp !== wp) { botFlush(b, id, h); h = null; } if (!h) b.acc.set(id, h = { d: 0, head: 0, wp }); h.d += dmg; if (head) h.head = 1; if (![0, 1, 2, 6, 9, 10, 12].includes(wp - AB) && b.spT <= 0) b.charge = Math.min(100, b.charge + dmg * .12); }
 function botFlush(b, id, h) { const d = Math.round(h.d); b.acc.delete(id); if (d < 1) return; if (myBot(id)) botHit(id, d, h.wp, b.id); else if (id === NET.me) { const p = NET.peers.get(b.id); if (p) onEvent(p, [0, 'h', id, d, h.head, h.wp]); } else ev('B', b.id, 'h', id, d, h.head, h.wp); }
 function botArea(b, x, y, z, r, dmg, fall, code, los) { let n = 0; for (const t of botFoes(b)) { const d = Math.hypot(t.pos.x - x, (t.y + 1 - y) * .8, t.pos.z - z); if (d > r || los && !segLOS(x, y + .3, z, t.pos.x, t.y + 1, t.pos.z)) continue; botDeal(b, t.id, dmg * (1 - d / r * fall), 0, code); n++; } return n; }
 function botHit(id, dmg, wp, by) {
-  const b = BOT.sims.get(id); if (!b || b.dead > 0 || b.safe > 0 || !(dmg > 0)) return; if (b.ch === 5 && b.spT > 0) return; if (b.ch === 1 && b.spT > 0) dmg *= .5; if (botGun(b)) dmg *= GUN_COVER;
+  const b = BOT.sims.get(id); if (!b || b.dead > 0 || b.safe > 0 || !(dmg > 0)) return; if (b.ch === 5 && b.spT > 0) return; if (b.ch === 1 && b.spT > 0) dmg *= .5; if (botGun(b)) dmg *= GUN_COVER; if (b.ch === TANIA && b.spT > 0) { b.saved = Math.min(100, (b.saved || 0) + dmg * .65); dmg *= .35; }
   b.hp -= dmg; b.quiet = 0; const f = botFoes(b).find(t => t.id === by); if (f && !b.los) { b.last = { x: f.pos.x, z: f.pos.z, y: f.y }; b.look = 1; b.thinkT = 0; }
   if (wp === AB + 3 && b.hp > 0 && !(b.ch === 3 && b.spT > 0)) { const g = GUNS[b.wp]; b.mag -= Math.ceil(g.mag / 2); if (b.mag <= 0) { b.reT = g.reload; b.mag = g.mag; } }
   if (b.hp > 0) return;
@@ -4256,15 +4329,18 @@ function botAbility(b, t, d, L) {
     if (d < 6.5 || d > WARP_R) return; const s = BOT.sims.get(t.id), q = NET.peers.get(t.id), to = spotFront(t.pos.x, t.pos.z, t.y, t.id === NET.me ? player.yaw : s ? s.yaw : q ? q.yaw : 0); if (!to) { b.cd = 1; return; }
     const x = P.x, y = b.y, z = P.z; P.x = to.x; P.z = to.z; b.y = to.y; b.vy = 0; b.ground = true; b.yaw = Math.atan2(-(t.pos.x - P.x), -(t.pos.z - P.z)); b.path = b.way = null; b.seeT = 0; b.warpT = WARP_T; botEv(b, 'b', 8, ...[x, y, z, to.x, to.y, to.z].map(r2));
   }
+  else if (b.ch === MARCO) { if (d > 20) return; const v = 22, T = d / v, e = d * L.aim, fx = (t.pos.x - P.x) / d, fz = (t.pos.z - P.z) / d; botEv(b, 'q', r2(P.x + fx * .9), r2(b.y + 1.45), r2(P.z + fz * .9), r2(fx * v + gauss() * e), r2((t.y + .7 - b.y - 1.45) / Math.max(.15, T) + 5.5 * T), r2(fz * v + gauss() * e), 1); }
+  else if (b.ch === TANIA) { const g = GUNS[b.wp]; if (b.hp > 80 && b.reT <= 0 && b.mag > g.mag * .4) { b.cd = .8; return; } b.mag = g.mag; b.reT = 0; b.hp = Math.min(100, b.hp + 15); botEv(b, 'b', 10, r2(P.x), r2(b.y), r2(P.z)); }
   else if (b.ch === SCHINO) { if (d > 10) return; b.warpT = MOON_WAIT; botEv(b, 'b', 9, r2(P.x), r2(b.y), r2(P.z)); }
   else { if (d > 8) return; b.vape = VAPE_T; b.tk = .35; botEv(b, 'b', 7, r2(P.x), r2(b.y), r2(P.z)); }
-  b.cd = CHARS[b.ch].cd * (1.5 - b.lv * .25);
+  b.cd = botRage(b) ? 1.4 : CHARS[b.ch].cd * (1.5 - b.lv * .25);
 }
 function botSpecial(b) {
   b.picHp = PIC_HP;
   b.charge = 0; b.spT = CHARS[b.ch].time; b.polCd = .6; b.tk = .4;
   if (b.ch === 0) b.pol = 5; else if (b.ch === 1) b.hp += 40; else if (b.ch === 3) { b.hp += 25; b.mag = GUNS[b.wp].mag; b.reT = 0; } else if (b.ch === 4 || b.ch === 6) b.pol = 3;
   else if (b.ch === 5) { if (Math.random() < WIN_P) botEv(b, 'b', 6, r2(b.pos.x), r2(b.y), r2(b.pos.z)); else b.spT = 0; }
+  else if (b.ch === MARCO) b.cd = .3; else if (b.ch === TANIA) b.saved = 0;
   else if (b.ch === SCHINO) { b.tur = gunSpot(b.pos.x, b.y, b.pos.z, b.yaw); b.lost = 0; b.path = b.way = null; }
 }
 function botShoot(b, t, d, L) {
@@ -4274,14 +4350,14 @@ function botShoot(b, t, d, L) {
     b.fireCd += rate; b.shots++; if (!free && --b.mag <= 0) { b.reT = g.reload; b.mag = g.mag; }
     const sig = L.aim * (b.daz > 0 ? COVER_AIM : 1) * (1 + Math.min(1, t.v / 9) * .5) * d, ox = gauss() * sig, oy = gauss() * sig * .7 + (L.head > .9 ? .18 : 0), sp = (g.zoom ? .002 : g.ads ? g.spread / 2 : g.spread) * d * .5; let dmg = 0, head = 0;
     for (let k = 0; k < g.pellets; k++) { const x = ox + (Math.random() - .5) * 2 * sp, y = oy + (Math.random() - .5) * 2 * sp; if (b.pm ? Math.abs(x) > .34 || Math.abs(y) > .4 : Math.abs(x) > .36 || y < -1.05 + .35 * t.c || y > .8 - .2 * t.c) continue; const hd = y > .5 - .2 * t.c && Math.abs(x) < .22 && Math.random() < L.head; if (hd) head = 1; dmg += g.dmg * (hd ? g.head : 1); }
-    if (dmg && b.pm) hitPicci(t.id, dmg * reach(g, d) * L.dmg); else if (dmg) botDeal(b, t.id, Math.min(dmg * reach(g, d) * L.dmg * (beer ? 1.25 : 1), head ? 220 : Math.max(95, g.dmg)), head, b.wp);
+    if (dmg && b.pm) hitPicci(t.id, dmg * reach(g, d) * L.dmg); else if (dmg) botDeal(b, t.id, Math.min(dmg * reach(g, d) * L.dmg * (beer ? 1.25 : botRage(b) ? rageK(b.hp) : 1), head ? 220 : Math.max(95, g.dmg)), head, b.wp);
   }
 }
 function botStep(b, dt, mayPath) {
   const L = BOT_LV[b.lv], P = b.pos, ogre = b.ch === 1 && b.spT > 0;
   if (b.dead > 0) { b.dead -= dt; if (b.dead <= 0) { if (NET.winT > 0) b.dead = .3; else botSpawn(b); } return; }
   b.warpT = Math.max(0, (b.warpT || 0) - dt); for (const k of ['safe', 'stun', 'rotor', 'cd', 'polCd', 'deaf', ...(b.deaf > 0 ? [] : ['reT'])]) b[k] = Math.max(0, b[k] - dt); b.fireCd -= dt; b.quiet += dt; b.kn = Math.max(0, (b.kn || 0) - dt); b.kCd = Math.max(0, (b.kCd || 0) - dt); b.daz = Math.max(0, (b.daz || 0) - dt); if (b.spT <= 0) b.tur = null; const man = botGun(b);
-  if (b.spT > 0) { b.spT -= dt; if (b.spT <= 0) { b.spT = b.pol = 0; b.hp = Math.min(100, b.hp); } } else b.charge = Math.min(100, b.charge + dt * 1.25);
+  if (b.spT > 0) { b.spT -= dt; if (b.spT <= 0) { b.spT = b.pol = 0; b.hp = Math.min(100, b.hp); if (b.ch === TANIA) botPig(b); } } else b.charge = Math.min(100, b.charge + dt * 1.25);
   // who to fight: someone it can see, else whoever hit it or shows on the radar
   b.losT -= dt; if (b.losT <= 0) {
     b.losT = .12 + Math.random() * .06; let best = null, bd = 1e9; const near = L.fov;
@@ -4289,7 +4365,7 @@ function botStep(b, dt, mayPath) {
     if (best) { if (b.tgt !== best.id) b.seeT = 0; b.tgt = best.id; b.los = true; b.last = { x: best.pos.x, z: best.pos.z, y: best.y }; } else { if (b.los) b.thinkT = 0; b.los = false; b.seeT = Math.max(0, b.seeT - .2); }
   }
   const t = b.los ? botFoes(b).find(q => q.id === b.tgt) : null; if (!t) b.los = false;
-  const g = GUNS[b.wp], beer = b.ch === 3 && b.spT > 0; let mx = 0, mz = 0, sp = 5.94 * L.speed * (ogre ? 1.25 : g.move) * (inPolenta(P.x, b.y, P.z) ? .45 : 1) * (man ? 0 : 1), want = b.yaw, wp = 0;
+  const g = GUNS[b.wp], beer = b.ch === 3 && b.spT > 0; let mx = 0, mz = 0, sp = 5.94 * L.speed * (ogre ? 1.25 : g.move * (botRage(b) ? 1.2 : 1)) * (inPolenta(P.x, b.y, P.z) ? .45 : 1) * (man ? 0 : 1), want = b.yaw, wp = 0;
   if (b.stun > 0 || NET.winT > 0) { sp = 0; }
   else if (t) {
     const dx = t.pos.x - P.x, dz = t.pos.z - P.z, d = Math.max(.1, Math.hypot(dx, dz)), d3 = Math.hypot(d, t.y - b.y), fx = dx / d, fz = dz / d; b.seeT += dt; want = Math.atan2(-dx, -dz); wp = Math.atan2(t.y + 1.15 - .4 * t.c - b.y - 1.6, d); b.pm = null;
@@ -4300,7 +4376,7 @@ function botStep(b, dt, mayPath) {
     if (b.deaf > 0) { const q = singers(b.id).find(q => inSong(q, P.x, b.y, P.z)); if (q) { const x = P.x - q.x, z = P.z - q.z, l = Math.hypot(x, z) || 1; mx = x / l - fz * b.strafe * .4; mz = z / l + fx * b.strafe * .4; } }   // get away from that voice
     else if (b.ch === 7 && b.spT > 0) { const f = d > 4 ? 1 : -.3; mx = fx * f - fz * b.strafe * .6; mz = fz * f + fx * b.strafe * .6; }
     const aimed = !(b.deaf > 0) && !(b.warpT > 0) && Math.abs(Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw))) < Math.max(.045, Math.min(.2, .9 / d));
-    if (b.cd <= 0 && b.spT <= 0 && b.seeT > L.react && Math.random() < L.ab * dt * 1.6) botAbility(b, t, d3, L);
+    if (b.cd <= 0 && (b.spT <= 0 || b.ch === MARCO) && b.seeT > L.react && Math.random() < L.ab * dt * 1.6) botAbility(b, t, d3, L);
     if (b.charge >= 100 && b.seeT > L.react && (b.ch !== 7 || d3 < SONG_R - 1.5) && (b.ch !== SCHINO || b.ground && d3 > 4.5 && d3 < 30 && aimed && !(b.warpT > 0)) && Math.random() < dt * (.5 + b.lv)) botSpecial(b);
     if (ogre) { if (d3 < 3.4 && b.polCd <= 0 && aimed) { b.polCd = .5; botDeal(b, t.id, 51, 0, AB + 1); _ab.set(t.pos.x, t.y + 1.1, t.pos.z); burst(_ab, 'flesh', 5); sfx('smack', 0, _ab); } }
     else if (man) { if (b.polCd <= 0 && aimed) { b.polCd = SLICE_RATE * 1.15; b.pc++; const s = (L.aim + .012) * (b.daz > 0 ? COVER_AIM : 1) * (1 + Math.min(1, t.v / 9) * .8) * d3; if (Math.abs(gauss() * s) < .42 && Math.abs(gauss() * s * .8) < .8 && d3 < 44) botDeal(b, t.id, SLICE_DMG * .6 * L.dmg, 0, AB + 10); } }
@@ -4384,7 +4460,7 @@ function stepBodies(dt) {
     b.dis = (b.dis || 0) + ((p.dead ? 1.02 : 0) - (b.dis || 0)) * Math.min(1, dt * 7); b.mat.userData.dis.value = b.dis < .02 ? 0 : b.dis; if (b.rotor) { const on = p.rotor && !p.dead; b.rotor.visible = !p.dead; b.rotor.userData.disc.visible = on; const q = b.rotor.scale.x + ((on ? 1.05 : .3) - b.rotor.scale.x) * Math.min(1, dt * 12); b.rotor.scale.setScalar(q); b.rotor.rotation.y += dt * (on ? 34 : 1); }
     b.arm.visible = !p.dead && !b.ogre && b.pose !== 1 && b.pose !== 3 && !(p.ch === SCHINO && p.sp && p.tu && p.tu.man); b.tag.visible = !p.dead;
     if (p.ch === 2 && p.sp && !p.dead) { if (!p.pic) p.pic = makePicci(); let t = null, bd = 24; const see = [...enemies.filter(e => !e.dying && e.peer !== p).map(chest)]; if (NET.dm && state.dead <= 0) see.push(new THREE.Vector3(player.pos.x, player.y + 1, player.pos.z)); for (const c of see) { const d = Math.hypot(c.x - p.pos.x, c.y - p.y - 1, c.z - p.pos.z); if (d < bd) { bd = d; t = c; } } movePicci(p.pic, p.pos.x - Math.sin(p.yaw) * .7 - Math.cos(p.yaw) * 1.05, p.y + 1.35, p.pos.z - Math.cos(p.yaw) * .7 + Math.sin(p.yaw) * 1.05, t, dt); if (p.pcN > 0) { p.pcN--; if (t) picciShot(p.pic, t); } } else if (p.pic) { if (p.pic.visible) burst(p.pic.position, 'arc', 12, 6); p.pic.visible = false; }
-    b.mat.emissive.setHex(p.foe.flash > 0 ? 0xffffff : p.safe || p.menu && NET.coop ? 0x103838 : p.sp && p.ch === 3 ? 0x4a2600 : p.sp && p.ch === 5 ? 0x8a6200 : p.sp && p.ch === 6 ? 0x3c060a : p.rush ? 0x0c4a20 : 0);
+    b.mat.emissive.setHex(p.foe.flash > 0 ? 0xffffff : p.safe || p.menu && NET.coop ? 0x103838 : p.sp && p.ch === 3 ? 0x4a2600 : p.sp && p.ch === 5 ? 0x8a6200 : p.sp && p.ch === 6 ? 0x3c060a : p.sp && p.ch === MARCO ? 0x6a0a04 : p.sp && p.ch === TANIA ? 0x4a1628 : p.rush ? 0x0c4a20 : 0);
     if (p.rush && !p.dead) { const vx = p.pos.x - (p.rx ?? p.pos.x), vz = p.pos.z - (p.rz ?? p.pos.z), L = Math.hypot(vx, vz); if (L > .02 && L < 4) rushTrail(p.pos.x, p.y, p.pos.z, vx / L, vz / L); } p.rx = p.pos.x; p.rz = p.pos.z; if (p.foe.flash > 0) p.foe.flash -= dt;
     drawTag(b.tag, nameOf(p) + (p.menu ? ' (in menu)' : ''), PCOL[p.col]);
     if (p.dead) p.burst = 0; else if (p.burst > 0) { p.burst--; remoteShot(p); }
@@ -4791,9 +4867,9 @@ function hitscan(spread, dmg, pierce) {
   for (let i = 0; i < n; i++) {
     const h = hits[i];
     _hit.copy(o).addScaledVector(_dir, h.t);
-    if (h.pic) { hitPicci(h.pic, dmg * reach(gun, h.t) * (beerOn() ? 1.25 : 1)); result = Math.max(result, 1); continue; }
+    if (h.pic) { hitPicci(h.pic, dmg * reach(gun, h.t) * gunBoost(0)); result = Math.max(result, 1); continue; }
     const head = _hit.y - h.e.y > 1.55 * h.e.sc;
-    damageEnemy(h.e, dmg * reach(gun, h.t) * (head ? gun.head || 2 : 1) * (h.e.isPlayer ? 1 : gun.pve || 1) * (beerOn() ? (!head && h.e.isPlayer && dmg < 95 && dmg * 1.25 > 95 ? 95 / dmg : 1.25) : 1), head);
+    damageEnemy(h.e, dmg * reach(gun, h.t) * (head ? gun.head || 2 : 1) * (h.e.isPlayer ? 1 : gun.pve || 1) * gunBoost(dmg, !head && h.e.isPlayer), head);
     burst(_hit, 'flesh', 3);
     result = Math.max(result, head ? 2 : 1);
   }
@@ -4809,7 +4885,7 @@ function stab(wp) {
   state.fireCd = wp.rate; state.stabT = STAB_T; state.side = 1 - state.side; NET.shots++; rumble(.25, .5, 80); sfx('stab'); aimDir(0, _dir);
   const o = camera.position, near = (at, y0, y1, r) => { const y = Math.max(y0, Math.min(y1, o.y + _dir.y * 1.2)), x = at.x - o.x, v = y - o.y, z = at.z - o.z, d = Math.hypot(x, v, z), f = Math.hypot(x, z); if (d > wp.melee + r) return -1; const c = f < .35 ? 1 : (x * _dir.x + v * _dir.y + z * _dir.z) / d; return c > .72 && segLOS(o.x, o.y, o.z, at.x, y, at.z) ? c : -1; };
   let best = null, bc = 0; for (const e of enemies) { if (e.dying) continue; const c = near(e.pos, e.y + .3, e.y + 1.75 * e.sc, e.sc > 1 ? .35 : 0); if (c > bc) { bc = c; best = e; } }
-  if (best) { _hit.copy(o).lerp(_tmp.set(best.pos.x, Math.min(o.y - .15, best.y + 1.4 * best.sc), best.pos.z), .72); burst(_hit, 'flesh', 7); damageEnemy(best, wp.dmg * (best.isPlayer ? 1 : wp.pve) * (beerOn() ? 1.25 : 1), false); hitFeedback(1); sfx('stabhit'); rumble(.7, .5, 110); return; }
+  if (best) { _hit.copy(o).lerp(_tmp.set(best.pos.x, Math.min(o.y - .15, best.y + 1.4 * best.sc), best.pos.z), .72); burst(_hit, 'flesh', 7); damageEnemy(best, wp.dmg * (best.isPlayer ? 1 : wp.pve) * gunBoost(0), false); hitFeedback(1); sfx('stabhit'); rumble(.7, .5, 110); return; }
   if (NET.dm) for (const q of NET.peers.values()) { const m = q.ch === 2 && picOf(q.id); if (m && near(m.position, m.position.y - .3, m.position.y + .3, .2) > 0) { hitPicci(q.id, wp.dmg); hitFeedback(1); sfx('stabhit'); return; } }
   const t = rayWorld(o, _dir, 2.2); if (t < 2.2) { _hit.copy(o).addScaledVector(_dir, t - .03); burst(_hit, 'wall', 4); sfx('clang'); }
 }
@@ -4974,7 +5050,7 @@ function drawDirs(dt) {
 }
 // for a player's hit: the blast or cloud itself where there is one, otherwise the player
 function hitSource(p, wp) {
-  const c = wp - AB; if ((c === 0 || c === 6 || c === 9) && gameT - lastBlast.t < 1.5 && Math.hypot(lastBlast.x - player.pos.x, lastBlast.z - player.pos.z) < 9) return lastBlast;
+  const c = wp - AB; if ((c === 0 || c === 6 || c === 9 || c === 12) && gameT - lastBlast.t < 1.5 && Math.hypot(lastBlast.x - player.pos.x, lastBlast.z - player.pos.z) < 9) return lastBlast;
   if (c === 5) { let b = null, bd = 8; for (const q of clouds) if (q.tox && q.life > 0) { const d = Math.hypot(q.x - player.pos.x, q.z - player.pos.z); if (d < bd) { bd = d; b = q; } } if (b) return b; }
   return p.pos;
 }
@@ -4986,6 +5062,7 @@ function hurtPlayer(d, src) {
   if (state.over || (NET.on && (state.dead > 0 || state.safe > 0 || (NET.coop && !state.running)))) return;
   if (luckyOn()) { if (state.blockT !== Math.floor(gameT * 8)) { state.blockT = Math.floor(gameT * 8); sfx('clink'); } return; }
   if (ogreOn()) d *= .5; else if (gunner()) d *= GUN_COVER;   // some cover behind the shield
+  else if (pigOn()) { state.saved = Math.min(100, (state.saved || 0) + d * .65); d *= .35; sfx('coin'); }
   hurtFrom(src, d); player.hp -= d; state.hurt = 1; sfx('hurt'); rumble(0.6, 0.4, 140); updateHUD();
   if (player.hp <= 0) { if (NET.on) goDown(); else gameOver(); }
 }
@@ -5430,9 +5507,9 @@ function update(dt) {
   state.shotT = mouseDown || pad.fire || state.clickT > 0 ? .3 : Math.max(0, (state.shotT || 0) - dt);
   const duck = (keys_.ShiftLeft || keys_.ShiftRight || keys_.KeyC || pad.duck) && !ogreOn() && state.rushT <= 0 && state.dead <= 0 && !gunner() && (state.onGround || state.duck); state.duck = !!duck;
   const ahead = (keys_.KeyW || keys_.ArrowUp) && !(keys_.KeyS || keys_.ArrowDown) || pad.move.m > .7 && pad.move.y < -.35 * pad.move.m;
-  const low = state.crouchLock || state.duck, sprint = ahead && state.zoom < 0.3 && !low && !healing && (state.shotT <= 0 || wp.melee) && !gunner();
+  const low = state.crouchLock || state.duck, sprint = ahead && state.zoom < 0.3 && !low && !healing && (state.shotT <= 0 || wp.melee || rageOn()) && !gunner();
   state.sprinting = sprint;
-  let speed = (sprint ? 6.73 : 4.95) * (ogreOn() ? 1.15 : wp.move || wp.slow || 1) * (state.rotor > 0 && !state.onGround ? 1.7 : 1) * (NET.dm && inPolenta(player.pos.x, player.y, player.pos.z, true) ? .45 : 1) * (1 - state.zoom * (wp.zoom ? 0.5 : 0.3));
+  let speed = (sprint ? 6.73 : 4.95) * (ogreOn() ? 1.15 : wp.move || wp.slow || 1) * (rageOn() ? 1.15 : 1) * (state.rotor > 0 && !state.onGround ? 1.7 : 1) * (NET.dm && inPolenta(player.pos.x, player.y, player.pos.z, true) ? .45 : 1) * (1 - state.zoom * (wp.zoom ? 0.5 : 0.3));
   if (wp.spin && state.spin > 0) speed *= 0.8;
   if (healing) speed *= 0.6;
   if (low) speed *= 0.45;
@@ -5513,6 +5590,8 @@ function update(dt) {
   else if (gunner()) tag = padKeys()[1] + ' to leave the gun';
   else if (nearGun()) tag = padKeys()[1] + ' to take the gun back';
   else if (luckyOn()) tag = 'Immortal';
+  else if (rageOn()) tag = `Raging: +${Math.round((rageK(player.hp) - 1) * 100)}% damage`;
+  else if (pigOn()) tag = padKeys()[1] + ' to smash the piggy bank';
   else if (state.healT > 0) tag = 'Healing';
   else if (state.crouch > .5) tag = 'Crouching';
   else if (player.hp < 40 && state.med > 0) tag = pad.mode === 'pad' ? 'Press △ to heal' : 'Press E to heal';
