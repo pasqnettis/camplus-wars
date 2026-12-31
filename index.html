@@ -150,6 +150,18 @@
   .lotop h2 { margin: 0; font-size: clamp(22px, 2.5vw, 30px); font-weight: 900; font-stretch: 130%; line-height: 1; }
   #loWho { flex: 1; padding: 0 20px; color: #ffb3a0; font-size: 17px; font-weight: 700; font-stretch: 88%; }
   .lolist { margin-bottom: 3px; }
+  #loRep { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+  #loRep[hidden] { display: none; }
+  #loRep > div { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 3px 14px 3px 3px; background: rgba(190,240,236,.1); }
+  #loRep .tot { gap: 16px; padding-left: 12px; background: rgba(216,255,58,.14); }
+  #loRep h3 { margin: 0; font-size: 19px; font-weight: 900; font-stretch: 110%; }
+  #loRep img { width: 40px; height: 40px; object-fit: cover; object-position: 50% 0; background: rgba(222,246,243,.2); }
+  #loRep strong { display: block; font-size: 15px; font-weight: 800; font-stretch: 84%; line-height: 1.2; }
+  #loRep em { font-style: normal; font-size: 13px; font-weight: 700; margin-left: 6px; color: var(--acid); }
+  #loRep em.by { color: #ff9a7d; }
+  #loRep p { margin: 0; font-size: 14px; line-height: 1.25; color: var(--ink-dim); font-stretch: 84%; white-space: nowrap; }
+  #loRep p b { font-size: 18px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #loRep p b.none { color: var(--ink-dim); font-weight: 600; }
   .bots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; max-width: 100%; margin: 2px 0 6px; font-size: 16px; }
   .bots:empty { display: none; }
   .card .bots { max-width: 560px; margin-bottom: 14px; }
@@ -434,7 +446,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v44</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v45</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -448,6 +460,7 @@
   <div id="loadout" class="hidden" role="dialog" aria-label="Choose your weapons">
     <div class="lobox">
       <div class="lotop"><h2>Choose your weapons</h2><span id="loWho"></span><button type="button" class="alt" id="loMenu">Menu</button></div>
+      <div id="loRep" role="group" aria-label="Damage report" hidden></div>
       <div class="bots"></div>
       <div class="lolist" id="loA"></div>
       <div class="lolist" id="loB"></div>
@@ -3946,7 +3959,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 44, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 45, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
@@ -4059,6 +4072,7 @@ function reportHit(e, dmg, head, quiet) {
 function reportFx(e, chill, stun) { if (!NET.client || e.isPlayer) return; reportHit(e, 0, false, true); const h = NET.pend.get(e.id); h.chill += chill; h.stun = Math.max(h.stun, stun); }
 function flushHits() {
   for (const [id, d] of picAcc) if (d >= .5) ev('P', id, Math.round(d)); picAcc.clear();
+  for (const [k, d] of dmgAck) if (d >= .05) { const i = k.indexOf('|'); ev('D', k.slice(0, i), k.slice(i + 1), r2(d)); } dmgAck.clear();
   for (const [k, h] of [...NET.pend]) { if (h.e.isPlayer && myBot(k)) { NET.pend.delete(k); botHit(k, Math.round(h.dmg * (h.wp >= AB ? .6 : 1)), h.wp, NET.me); } else if (h.e.isPlayer) { if (h.dmg > .5) ev('h', k, Math.round(h.dmg * (h.wp >= AB ? .6 : 1)), h.head, h.wp); } else ev('d', k, r2(h.dmg), h.head, r2(h.chill), r2(h.stun)); }
   NET.pend.clear();
 }
@@ -4071,6 +4085,7 @@ function onEvent(p, a) {
   if (T === 'A') { if (BOT.mine) a[2] === 1 ? botAdd(num(a[3], 0, 2)) : botRemove(String(a[3])); return; }
   if (NET.dm && (T === 'h' || T === 'z') && myBot(a[2])) { if (T === 'h') botHit(a[2], num(a[3], 0, 250), num(a[5], 0, 60) | 0, p.id); else botStun(a[2], num(a[3], 0, 2)); return; }
   if (T === 'P') { if (NET.dm && myBot(a[2])) botPicci(a[2], num(a[3], 0, 400)); else if (NET.dm && a[2] === NET.me) hurtPicci(num(a[3], 0, 400)); return; }
+  if (T === 'D') { if (NET.dm && a[2] === NET.me) { const q = a[3] === p.id ? p : NET.peers.get(a[3]); if (q && (q === p || q.bot)) dmgRow(q).out += num(a[4], 0, 400); } return; }
   if (T === 'x' && NET.dm) botCredit(a[2]);
   if (T === 's') { _na.set(n(3), n(4), n(5)); _nd.set(n(6), n(7), n(8)); if (_nd.lengthSq() > .1) ghostShot(num(a[2], 0, GUNS.length - 1) | 0, _na.clone(), _nd.clone().normalize()); }
   else if (T === 'g' && !NET.dm) spawnThrow(a[2] ? 'smoke' : 'grenade', new THREE.Vector3(n(3), n(4), n(5)), new THREE.Vector3(n(6), n(7), n(8)).clampLength(0, 25), true);
@@ -4099,14 +4114,14 @@ function onEvent(p, a) {
     const ch = num(a[5], 0, 1.5), st = num(a[6], 0, 3.2); if (ch) { e.chill = Math.min(1.5, e.chill + ch); if (e.chill >= 1 && e.frozen <= 0) e.frozen = 2.5; } if (st) { e.stunT = Math.max(e.stunT, st); if (st > .5) e.zap = st; }
     e.by = p.id; if (a[3] > 0) damageEnemy(e, num(a[3], 0, 400), !!a[4], false, p.id);
   }
-  else if (T === 'h' && NET.dm && a[2] === NET.me) { NET.lastBy = p.id; NET.lastT = gameT; NET.lastWp = num(a[5], 0, 60) | 0; const open = state.safe <= 0 && state.dead <= 0 && !luckyOn(); hurtPlayer(num(a[3], 0, 250), hitSource(p, NET.lastWp)); if (open && state.dead <= 0 && NET.lastWp === AB + 3) robAmmo(); }
+  else if (T === 'h' && NET.dm && a[2] === NET.me) { NET.lastBy = p.id; NET.lastT = gameT; NET.lastWp = num(a[5], 0, 60) | 0; const open = state.safe <= 0 && state.dead <= 0 && !luckyOn(); dmgFrom = p; hurtPlayer(num(a[3], 0, 250), hitSource(p, NET.lastWp)); dmgFrom = null; if (open && state.dead <= 0 && NET.lastWp === AB + 3) robAmmo(); }
   else if (T === 'm' && NET.coop && p.id === NET.host && a[2] === NET.me) hurtPlayer(num(a[3], 0, 20), enemies.reduce((m, e) => !e.dying && (!m || Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) < Math.hypot(m.x - player.pos.x, m.z - player.pos.z)) ? e.pos : m, null));
   else if (T === 'o' && NET.coop && p.id === NET.host) launchOrb(n(2), n(3), n(4), n(5), n(6), n(7));
   else if (T === 'k' && NET.coop && p.id === NET.host) { const e = enemies.find(q => q.id === a[2]); if (a[4] === NET.me) { NET.kills++; sfx('kill'); beerKill(); } if (e && !e.dying) killEnemy(e, !!a[3], PK[num(a[5], 0, 3) | 0] || null); }
   else if (T === 'x') {
     const by = a[2] === NET.me ? null : NET.peers.get(a[2]);
     if (NET.dm) {
-      if (a[2] === NET.me) { NET.kills++; killPop(p); beerKill(); checkUnlock(); updateHUD(); hitFeedback(2); sfx('kill'); }
+      if (a[2] === NET.me) { NET.kills++; dmgRow(p).k++; killPop(p); beerKill(); checkUnlock(); updateHUD(); hitFeedback(2); sfx('kill'); }
       killFeed(a[2] === NET.me ? meSide() : by ? side(by) : null, num(a[3], 0, 60) | 0, side(p));
       dropPickup('medkit', n(4), n(5), n(6));
     } else sys(`${nameOf(p)} is down`);
@@ -4155,13 +4170,13 @@ function goDown() { pad.duck = false;
   if (state.dead > 0) return;
   if (NET.lastBy && gameT - NET.lastT > 10) NET.lastBy = '';
   sfx('down'); state.dead = NET.dm ? 3 : 8; NET.deaths++; if (NET.dm) botCredit(NET.lastBy); ev('x', NET.dm ? NET.lastBy : '', NET.lastWp, r2(player.pos.x), r2(player.y), r2(player.pos.z));
-  const by = NET.peers.get(NET.lastBy); if (NET.dm) { load.who = by ? `${nameOf(by)} took you out with the ${weaponName(NET.lastWp)}` : 'You went down'; killFeed(by ? side(by) : null, NET.lastWp, meSide()); } NET.lastBy = ''; state.shake = 1; updateHUD();
+  const by = NET.peers.get(NET.lastBy); if (NET.dm) { dmgLog.on = dmgLog.dirty = true; dmgLog.by = by ? by.id : ''; load.who = by ? `${nameOf(by)} took you out with the ${weaponName(NET.lastWp)}` : 'You went down'; killFeed(by ? side(by) : null, NET.lastWp, meSide()); } NET.lastBy = ''; state.shake = 1; updateHUD();
 }
 function respawn() {
   let x = cc(SPAWN.x) + (Math.random() - .5) * 5, z = cc(SPAWN.z), y = MAPS[curMap].y || 0;
   if (NET.dm) { let bd = -1; for (let k = 0; k < 30; k++) { const s = SPAWN_NODES[Math.random() * SPAWN_NODES.length | 0], c = s / 3 | 0, X = cc(c % W), Z = cc(c / W | 0); if (NH[s] > 4.5 || NH[s] < -.5) continue; let d = 60; for (const p of mates()) if (!p.dead) d = Math.min(d, Math.hypot(p.pos.x - X, p.pos.z - Z)); if (d > bd) { bd = d; x = X; z = Z; y = NH[s]; } } }
   player.pos.x = x; player.pos.z = z; player.y = state.camY = y; player.vy = 0; player.hp = 100; player.pitch = 0; player.yaw = Math.atan2(x - 60, z - 60);
-  state.dead = 0; state.safe = 2; state.abCd = 0; state.med = Math.max(2, state.med); state.gren = Math.max(1, state.gren); state.ammo = GUNS.map(g => g.mag); state.reloading = 0; if (NET.dm) { setArms(); equip(state.arms[0], true); } column(x, y, z, PCOL[NET.col]); updateHUD();
+  dmgClear(); state.dead = 0; state.safe = 2; state.abCd = 0; state.med = Math.max(2, state.med); state.gren = Math.max(1, state.gren); state.ammo = GUNS.map(g => g.mag); state.reloading = 0; if (NET.dm) { setArms(); equip(state.arms[0], true); } column(x, y, z, PCOL[NET.col]); updateHUD();
 }
 function newRound(rd) { $('killlog').replaceChildren(); $('killpop').replaceChildren(); multiN = 0; multiT = -99; NET.round = rd; NET.lastBy = ''; NET.kills = 0; NET.deaths = 0; NET.winT = 0; botRound(); resetGame(); state.dead = .001; openLoadout(); showBanner(MAPS[curMap].name + ', round ' + rd, `First to ${DM_WIN} kills`); }
 
@@ -4282,7 +4297,7 @@ function botFlush(b, id, h) { const d = Math.round(h.d); b.acc.delete(id); if (d
 function botArea(b, x, y, z, r, dmg, fall, code, los) { let n = 0; for (const t of botFoes(b)) { const d = Math.hypot(t.pos.x - x, (t.y + 1 - y) * .8, t.pos.z - z); if (d > r || los && !segLOS(x, y + .3, z, t.pos.x, t.y + 1, t.pos.z)) continue; botDeal(b, t.id, dmg * (1 - d / r * fall), 0, code); n++; } return n; }
 function botHit(id, dmg, wp, by) {
   const b = BOT.sims.get(id); if (!b || b.dead > 0 || b.safe > 0 || !(dmg > 0)) return; if (b.ch === 5 && b.spT > 0) return; if (b.ch === 1 && b.spT > 0) dmg *= .5; if (botGun(b)) dmg *= GUN_COVER; if (b.ch === TANIA && b.spT > 0) { b.saved = Math.min(100, (b.saved || 0) + dmg * .65); dmg *= .35; }
-  b.hp -= dmg; b.quiet = 0; const f = botFoes(b).find(t => t.id === by); if (f && !b.los) { b.last = { x: f.pos.x, z: f.pos.z, y: f.y }; b.look = 1; b.thinkT = 0; }
+  dmgTell(by, id, Math.min(dmg, Math.max(0, b.hp))); b.hp -= dmg; b.quiet = 0; const f = botFoes(b).find(t => t.id === by); if (f && !b.los) { b.last = { x: f.pos.x, z: f.pos.z, y: f.y }; b.look = 1; b.thinkT = 0; }
   if (wp === AB + 3 && b.hp > 0 && !(b.ch === 3 && b.spT > 0)) { const g = GUNS[b.wp]; b.mag -= Math.ceil(g.mag / 2); if (b.mag <= 0) { b.reT = g.reload; b.mag = g.mag; } }
   if (b.hp > 0) return;
   b.dead = 3 + Math.random() * 1.5; b.d++; b.spT = b.pol = b.rush = b.vape = b.rotor = b.dash = 0; b.acc.clear(); botRead(botOut(b)); botEv(b, 'x', by, wp, r2(b.pos.x), r2(b.y), r2(b.pos.z));
@@ -4657,6 +4672,7 @@ function buildLoadout() {
 }
 let loKey = '';
 function markLoadout() {
+  drawReport();
   document.querySelectorAll('#loadout .gun').forEach(b => b.setAttribute('aria-pressed', +b.dataset.gun === load[b.dataset.slot]));
   const alive = state.dead <= 0, wait = Math.ceil(Math.max(0, state.dead - .01)), b = $('deploy'), t = NET.winT > 0 ? 'Next round soon' : alive ? 'Save' : wait > 0 ? `Ready in ${wait}` : 'Deploy', n = alive ? 'You get these the next time you come back.' : `${GUNS[load.a].name} and ${GUNS[load.b].name}. Press 1 and 2 in the game to switch between them, and 3 for your knife.`;
   const k = [t, n].join(); if (k === loKey) return; loKey = k; b.textContent = t; b.disabled = !alive && (wait > 0 || NET.winT > 0); $('loNote').textContent = n;
@@ -4709,7 +4725,7 @@ function checkUnlock() {
     showBanner(GUNS[g].name, pad.mode === 'pad' ? 'New weapon equipped' : `New weapon, press ${KEYLBL[n]}`); sfx('unlock');
   }
 }
-function resetGame() {
+function resetGame() { dmgClear();
   for (const e of enemies) if (!e.isPlayer) scene.remove(e.g); enemies.length = 0;
   for (const p of pickups) scene.remove(p.m); pickups.length = 0;
   for (const t of throwables) scene.remove(t.m); throwables.length = 0;
@@ -4891,7 +4907,7 @@ function stab(wp) {
 }
 const STAB_T = .32;
 // extra width of the cone while moving, and more for a third of a second after running. Quick guns mind it less, aiming halves it
-const MOVE_SPREAD = .042, RUN_SPREAD = .035, moveSpread = wp => (MOVE_SPREAD * (state.gait || 0) + RUN_SPREAD * (state.runK || 0)) * (wp.slot === 'b' ? .75 : wp.pellets > 1 ? .5 : (wp.move || 1) > 1.05 ? .6 : 1) * (1 - state.zoom * .5);
+const MOVE_SPREAD = .068, RUN_SPREAD = .06, moveSpread = wp => (MOVE_SPREAD * (state.gait || 0) + RUN_SPREAD * (state.runK || 0)) * (wp.slot === 'b' ? .75 : wp.pellets > 1 ? .5 : (wp.move || 1) > 1.05 ? .6 : 1) * (1 - state.zoom * .5);
 function fire(more) {
   const wp = GUNS[state.cur]; if (wp.melee) { stab(wp); return; }
   if (!freeAmmo()) state.ammo[state.cur]--; if (!more) state.fireCd = wp.rate + (wp.auto && state.fireCd > -.034 ? Math.max(-wp.rate * .5, state.fireCd) : 0); state.recoil = 1;   // carry the leftover so the rate of fire is the same at any frame rate
@@ -5060,11 +5076,28 @@ function robAmmo() {
   if (freeAmmo() || state.cur === KNIFE) return; const g = GUNS[state.cur], n = Math.min(state.ammo[state.cur], Math.ceil(g.mag / 2)); if (n < 1) return;
   state.ammo[state.cur] -= n; state.burst = 0; state.note = n === 1 ? '1 round stolen' : n + ' rounds stolen'; state.noteT = 1.8; updateHUD();
 }
+// ---- damage report: health really lost, counted where it is lost, so shields and dodges are already taken off
+const dmgLog = { all: new Map(), by: '', on: false, dirty: true }, dmgAck = new Map(); let dmgFrom = null;
+function dmgRow(p) { let r = dmgLog.all.get(p.id); if (!r) dmgLog.all.set(p.id, r = { out: 0, in: 0, k: 0 }); r.n = shortName(p); r.ch = p.ch; dmgLog.dirty = true; return r; }
+function dmgClear() { dmgLog.all.clear(); dmgLog.by = ''; dmgLog.on = false; dmgLog.dirty = true; }
+// whoever loses the health tells the shooter how much it was
+function dmgTell(by, id, d) { if (!(d > 0)) return; if (by === NET.me) { const p = NET.peers.get(id); if (p) dmgRow(p).out += d; return; } const p = NET.peers.get(by); if (p && !p.bot) { const k = by + '|' + id; dmgAck.set(k, (dmgAck.get(k) || 0) + d); } }
+function drawReport() {
+  if (!dmgLog.dirty) return; dmgLog.dirty = false; const el = $('loRep'); el.hidden = !dmgLog.on; if (!dmgLog.on) return;
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const line = (a, b) => { const p = mk('p'), n = v => mk('b', v >= .5 ? '' : 'none', Math.round(v)); p.append(n(a), ' done, ', n(b), ' taken'); return p; };
+  const rows = [...dmgLog.all].sort((a, b) => b[1].out - a[1].out || b[1].in - a[1].in), sum = k => rows.reduce((t, r) => t + Math.round(r[1][k]), 0), tot = mk('div', 'tot'); tot.append(mk('h3', '', 'Damage'), line(sum('out'), sum('in')));
+  el.replaceChildren(tot, ...rows.map(([id, r]) => {
+    const c = mk('div'), t = mk('div'), n = mk('strong', '', r.n); if (portraits[r.ch]) { const im = new Image(); im.alt = ''; im.src = portraits[r.ch]; c.append(im); }
+    if (r.k) n.append(" ", mk('em', '', r.k > 1 ? `killed ×${r.k}` : 'killed')); if (id === dmgLog.by) n.append(" ", mk('em', 'by', 'killed you')); t.append(n, line(r.out, r.in)); c.append(t); return c;
+  }));
+}
 function hurtPlayer(d, src) {
   if (state.over || (NET.on && (state.dead > 0 || state.safe > 0 || (NET.coop && !state.running)))) return;
   if (luckyOn()) { if (state.blockT !== Math.floor(gameT * 8)) { state.blockT = Math.floor(gameT * 8); sfx('clink'); } return; }
   if (ogreOn()) d *= .5; else if (gunner()) d *= GUN_COVER;   // some cover behind the shield
   else if (pigOn()) { state.saved = Math.min(100, (state.saved || 0) + d * .65); d *= .35; sfx('coin'); }
+  if (NET.dm && dmgFrom) { const q = Math.min(d, Math.max(0, player.hp)); dmgRow(dmgFrom).in += q; dmgTell(dmgFrom.id, NET.me, q); }
   hurtFrom(src, d); player.hp -= d; state.hurt = 1; sfx('hurt'); rumble(0.6, 0.4, 140); updateHUD();
   if (player.hp <= 0) { if (NET.on) goDown(); else gameOver(); }
 }
