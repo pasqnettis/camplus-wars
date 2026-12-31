@@ -434,7 +434,7 @@
       </div>
     </div>
     <section id="lobby" aria-label="Online lobby">
-      <div class="lhead"><h2>Lobby <small class="ver">v43</small></h2></div>
+      <div class="lhead"><h2>Lobby <small class="ver">v44</small></h2></div>
       <p id="netstatus"></p>
       <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
       <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
@@ -3946,7 +3946,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 43, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 44, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
@@ -5603,7 +5603,7 @@ function update(dt) {
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   ui.scope.style.opacity = scoped ? 1 : 0;
   ui.cross.style.opacity = scoped ? 0 : 1;
-  const cs = 22 + (wp.xhair !== undefined ? wp.xhair : wp.spread * (wp.ads ? 1 - state.zoom * .5 : 1)) * 260 + (wp.melee || wp.kind || wp.rocket ? 0 : moveSpread(wp) * 300);
+  const cs = 22 + (wp.xhair !== undefined ? wp.xhair : wp.spread) * 260;   // one size per gun, never moves
   ui.cross.style.width = ui.cross.style.height = cs + 'px';
 
   // weapon
