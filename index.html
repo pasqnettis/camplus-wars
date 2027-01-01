@@ -212,9 +212,12 @@
   #abB { background-image: linear-gradient(90deg, rgba(255,90,44,.6), rgba(255,90,44,.6)); }
   .ab kbd { font: 900 15px/22px var(--font); background: var(--ink); color: #06181c; text-shadow: none; padding: 0 7px; margin-left: 6px; }
   .ab b { font-weight: 800; }
-  .ab span { min-width: 38px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+  .ab span { min-width: 56px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
   .ab.ready span { color: var(--acid); }
   .ab.ready kbd { background: var(--acid); }
+  .ab.ready { animation: abpop .45s ease-out; }
+  .ab.spent { opacity: .5; }
+  @keyframes abpop { 0% { filter: brightness(2.1); } 100% { filter: none; } }
   #gasfx { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, rgba(150,190,30,.3) 20%, rgba(96,130,10,.78) 100%); }
   #gasfx.on { opacity: 1; }
   #tac { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); width: min(54vh, 88vw); background: rgba(3,16,20,.86); padding: 10px 14px 12px; clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
@@ -329,7 +332,7 @@
   }
   @media (max-width: 480px) { .chars { grid-template-columns: repeat(5, minmax(0, 1fr)); } .char img { height: 84px; } .keys { grid-template-columns: auto 1fr; } }
   @media (max-height: 830px) { .char img { height: 50px; } .map { height: 58px; min-height: 0; } .chars, .maps { margin-bottom: 8px; } }
-  @media (prefers-reduced-motion: reduce) { .kp { animation-name: kpfade; } .kp .face span:nth-child(n), .kp .face i { animation: none; } .kp .face i { transform: rotate(-23deg); } #banner, #cross { transition: none; } #stunfx.on i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .kp { animation-name: kpfade; } .kp .face span:nth-child(n), .kp .face i { animation: none; } .kp .face i { transform: rotate(-23deg); } #banner, #cross { transition: none; } .ab.ready { animation: none; } #stunfx.on i { animation: none; } }
   /* La Moka */
   #mk { position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
   #mk[hidden], #mkAct[hidden], #mkCash[hidden], #mkEnd[hidden] { display: none; }
@@ -374,7 +377,9 @@
   .shop .gname kbd { display: none; }
   .shop #loWho b { font-size: 22px; font-weight: 900; color: #ffd34d; }
   .shop #loWho { color: var(--ink); }
-  #loX { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 6px 0 2px; }
+  #gSmoke { display: none; }
+  body.moka #gSmoke { display: flex; }
+  #loX { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 6px 0 2px; }
   #loX[hidden] { display: none; }
   #loX button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; min-height: 46px; padding: 4px 12px; border: 0; background: rgba(190,240,236,.14); color: var(--ink); font-family: var(--font); text-align: left; cursor: pointer; }
   #loX button:hover:not(:disabled) { background: rgba(190,240,236,.27); }
@@ -597,6 +602,7 @@
       <div id="mid"><div id="abil"><div class="ab" id="abA"><kbd>F</kbd><b id="abAn"></b><span id="abAs"></span></div><div class="ab" id="abB"><kbd>X</kbd><b id="abBn"></b><span id="abBs"></span></div></div>
       <div id="gadgets">
         <div class="gad" id="gMed"><kbd>E</kbd>Medkit <b id="medNum">2</b><span class="cap">/10</span></div>
+        <div class="gad" id="gSmoke"><kbd>Q</kbd>Smoke <b id="smokeNum">0</b></div>
       </div></div>
       <div class="stat" id="weaponBox">
         <div id="reloadTxt"></div>
@@ -626,7 +632,7 @@
     </div>
     <div id="card"></div>
     <div id="help" role="dialog" aria-modal="true" aria-labelledby="helpT" hidden><div><div class="hhead"><h2 id="helpT">Controls</h2><button type="button" class="alt" data-act="closecontrols">Close</button></div>
-      <div id="lookhome"></div><p class="snd"><button type="button" class="alt" data-act="sound"></button><small class="ver">v47</small></p>
+      <div id="lookhome"></div><p class="snd"><button type="button" class="alt" data-act="sound"></button><small class="ver">v48</small></p>
       <div class="two"><section><h3>Keyboard and mouse</h3><dl id="keysA"></dl></section><section><h3>PS5 controller</h3><p id="padnote"></p><dl id="keysB"></dl></section></div>
       <p id="touchNote">This game needs a keyboard and mouse, or a controller.</p></div></div>
   </div>
@@ -637,7 +643,7 @@
       <div class="bots"></div>
       <div class="lolist" id="loA"></div>
       <div class="lolist" id="loB"></div>
-      <div id="loX" hidden><button type="button" data-x="armL"><strong>Light vest</strong><small>25 armour</small><em></em></button><button type="button" data-x="armF"><strong>Full vest</strong><small>50 armour</small><em></em></button><button type="button" data-x="med"><strong>Medkit</strong><small id="loMed">+35 health, one use</small><em></em></button><button type="button" id="loQuick"><strong>Buy for me</strong><small>A sensible set for what you have</small></button></div>
+      <div id="loX" hidden><button type="button" data-x="armL"><strong>Light vest</strong><small>25 armour</small><em></em></button><button type="button" data-x="armF"><strong>Full vest</strong><small>50 armour</small><em></em></button><button type="button" data-x="med"><strong>Medkit</strong><small id="loMed">+35 health, one use</small><em></em></button><button type="button" data-x="smoke"><strong>Smoke bomb</strong><small id="loSmoke">Hides you for 12 s</small><em></em></button><button type="button" id="loQuick"><strong>Buy for me</strong><small>What you can afford</small></button></div>
       <div class="lofoot"><span id="loNote"></span><button type="button" class="go" id="deploy">Deploy</button></div>
     </div>
   </div>
@@ -2358,7 +2364,7 @@ function setMuted(m) { muted = m; if (bus) bus.master.gain.setTargetAtTime(m ? 0
 
 // ================= UI =================
 const $ = id => document.getElementById(id);
-const ui = { run: $('runTag'), hp: $('hpNum'), hpfill: $('hpfill'), ammo: $('ammoNum'), mag: $('magNum'), reload: $('reloadTxt'), wname: $('wname'), slots: $('slots'), next: $('nextTxt'), wave: $('waveNum'), score: $('scoreNum'), kills: $('killNum'), fps: $('fps'), vig: $('vignette'), hit: $('hitmark'), banner: $('banner'), overlay: $('overlay'), card: $('card'), scope: $('scope'), cross: $('cross'), med: $('medNum'), gMed: $('gMed') };
+const ui = { run: $('runTag'), hp: $('hpNum'), hpfill: $('hpfill'), ammo: $('ammoNum'), mag: $('magNum'), reload: $('reloadTxt'), wname: $('wname'), slots: $('slots'), next: $('nextTxt'), wave: $('waveNum'), score: $('scoreNum'), kills: $('killNum'), fps: $('fps'), vig: $('vignette'), hit: $('hitmark'), banner: $('banner'), overlay: $('overlay'), card: $('card'), scope: $('scope'), cross: $('cross'), med: $('medNum'), gMed: $('gMed'), smoke: $('smokeNum'), gSmoke: $('gSmoke') };
 let slotKey = '';
 function drawSlots() {
   const list = state.arms, k = [list.join(), state.arms.length, state.cur].join('|'); if (k === slotKey) return; slotKey = k;
@@ -2380,7 +2386,7 @@ function updateHUD() {
   const other = state.arms.filter(g => g !== state.cur);
   ui.next.textContent = other.map(g => `${state.arms.indexOf(g) + 1}: ${GUNS[g].name}`).join('\u2002');
   ui.wave.textContent = NET.round; ui.score.textContent = NET.deaths; ui.kills.textContent = NET.kills;
-  ui.med.textContent = state.med; ui.gMed.classList.toggle('empty', state.med === 0);
+  ui.med.textContent = state.med; ui.gMed.classList.toggle('empty', state.med === 0); ui.smoke.textContent = state.smoke || 0; ui.gSmoke.classList.toggle('empty', !state.smoke);
 }
 
 const mm = $('minimap'), mctx = mm.getContext('2d');
@@ -2785,9 +2791,9 @@ function drawUav(s) {
 // ---- thick green gas: an opaque core that nothing shows through, wrapped in dense puffs
 const GAS_PUFFS = 84, puffPos = (() => { const o = [], a = new Float32Array(GAS_PUFFS * 4); for (let i = 0; i < GAS_PUFFS; i++) { const y = 1 - i / (GAS_PUFFS - 1) * 1.55, r = Math.sqrt(Math.max(0, 1 - y * y)), q = i * 2.39996; a.set([Math.cos(q) * r, y, Math.sin(q) * r, .5 + (i * 7 % 11) / 22], i * 4); } return a; })();
 const gasCoreGeo = new THREE.IcosahedronGeometry(1, 3), gasPuffGeo = new THREE.InstancedBufferGeometry(); { const q = new THREE.PlaneGeometry(2, 2); gasPuffGeo.setIndex(q.index); gasPuffGeo.setAttribute('position', q.attributes.position); gasPuffGeo.setAttribute('pp', new THREE.InstancedBufferAttribute(puffPos, 4)); gasPuffGeo.instanceCount = GAS_PUFFS; }
-const GAS_COL = 'const vec3 GL=vec3(.50,.50,.19), GD=vec3(.12,.135,.035);';
+const GAS_COL = '\nuniform float gr;\n#define GL mix(vec3(.50,.50,.19),vec3(.66,.70,.74),gr)\n#define GD mix(vec3(.12,.135,.035),vec3(.27,.30,.34),gr)\n';   // gr: 0 Pasquy's gas, 1 a smoke bomb
 const fogCores = clouds.map((c, i) => {
-  const g = new THREE.Group(), un = { t: { value: 0 }, f: { value: 1 }, sd: { value: i * 3.7 }, R: { value: new THREE.Vector3(1, 1, 1) } };
+  const g = new THREE.Group(), un = { gr: { value: 0 }, t: { value: 0 }, f: { value: 1 }, sd: { value: i * 3.7 }, R: { value: new THREE.Vector3(1, 1, 1) } };
   const core = new THREE.Mesh(gasCoreGeo, new THREE.ShaderMaterial({ uniforms: un, vertexShader: 'uniform vec3 R; varying vec3 q; void main(){ q=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position*R*.84,1.); }',
     fragmentShader: GL_NOISE + GAS_COL + 'uniform float t; uniform float f; uniform float sd; varying vec3 q; void main(){ float n=fbm(vec2(atan(q.z,q.x)*2.+sd,q.y*2.5-t*.3)); if(f<1.&&n>f*1.1) discard; gl_FragColor=vec4(mix(GD,GL,clamp(.2+q.y*.35+n*.5,0.,1.)),1.); }' }));
   const puffs = new THREE.Mesh(gasPuffGeo, new THREE.ShaderMaterial({ uniforms: un, transparent: true, depthWrite: false,
@@ -2795,7 +2801,7 @@ const fogCores = clouds.map((c, i) => {
     fragmentShader: GL_NOISE + GAS_COL + 'uniform float t; uniform float f; varying vec2 p; varying float s1; varying float up; varying float nr; void main(){ float r=length(p); if(r>1.) discard; vec2 w=vec2(fbm(p*1.6+s1+vec2(0.,-t*.25)),fbm(p*1.6-s1+vec2(t*.2,3.))); float n=fbm(p*1.35+w*1.1+s1); float d=1.-r+(n-.48)*.8; float a=smoothstep(.03,.46,d)*smoothstep(1.,.82,r)*f*nr; vec3 N=vec3(p+(w-.47)*.6,sqrt(max(0.,1.-r*r))); float l=clamp(.42+dot(normalize(N),vec3(-.25,.72,.35))*.42+up*.2+(n-.47)*.75,0.,1.); gl_FragColor=vec4(mix(GD,GL,l),a); }' }));
   core.frustumCulled = puffs.frustumCulled = false; puffs.renderOrder = 3; g.add(core, puffs); g.visible = false; g.userData.u = un; scene.add(g); return g;
 });
-const fogIn = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { t: { value: 0 }, a: { value: 0 } },
+const fogIn = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { gr: { value: 0 }, t: { value: 0 }, a: { value: 0 } },
   vertexShader: 'varying vec3 q; void main(){ q=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: GL_NOISE + GAS_COL + 'uniform float t; uniform float a; varying vec3 q; void main(){ vec3 d=normalize(q); vec2 w=vec2(fbm(d.xy*2.2+vec2(d.z*1.5,-t*.3)),fbm(d.zy*2.2+vec2(t*.25,d.x*1.5+4.))); float n=fbm(d.xy*3.+w*2.2+d.z*2.); gl_FragColor=vec4(mix(GD,GL,clamp(n*1.25+d.y*.25-.12,0.,1.))*.85,a); }' }));
 fogIn.visible = false; fogIn.renderOrder = 60; fogIn.frustumCulled = false; scene.add(fogIn); NOMIRROR.push(fogIn);
@@ -2803,9 +2809,9 @@ const FOG_H = 2.2, FOG_Y = 1.05;
 function stepFog(dt) {
   let a = 0; const cam = camera.position;
   clouds.forEach((c, i) => {
-    const m = fogCores[i], on = c.life > 0 && c.tox; m.visible = on; if (!on) return;
-    const rr = c.r * .97, k = Math.min(1, c.r / 4.2), u = m.userData.u; m.position.set(c.x, c.y + FOG_Y * k, c.z); u.R.value.set(rr, FOG_H * k, rr); u.t.value = gameT; u.f.value = Math.min(1, c.life / 1.1);
-    const q = Math.hypot((cam.x - c.x) / rr, (cam.y - m.position.y) / (FOG_H * k), (cam.z - c.z) / rr), z = Math.max(0, Math.min(1, (1.42 - q) / .42)); a = Math.max(a, z * Math.min(1, c.life / .9));
+    const m = fogCores[i], on = c.life > 0 && (c.tox || c.thick); m.visible = on; if (!on) return;
+    const rr = c.r * .97, k = Math.min(1, c.r / 4.2), u = m.userData.u; m.position.set(c.x, c.y + FOG_Y * k, c.z); u.R.value.set(rr, FOG_H * k, rr); u.t.value = gameT; u.gr.value = c.tox ? 0 : 1; u.f.value = Math.min(1, c.life / 1.1);
+    const q = Math.hypot((cam.x - c.x) / rr, (cam.y - m.position.y) / (FOG_H * k), (cam.z - c.z) / rr), z = Math.max(0, Math.min(1, (1.42 - q) / .42)); const v = z * Math.min(1, c.life / .9); if (v > a) { a = v; fogIn.material.uniforms.gr.value = c.tox ? 0 : 1; }
   });
   fogIn.visible = a > 0; if (a > 0) { fogIn.position.copy(cam); fogIn.material.uniforms.t.value = gameT; fogIn.material.uniforms.a.value = a; }
 }
@@ -3111,7 +3117,7 @@ function useBase() {
   } else {
     doGas(P.x, player.y, P.z, false); ev('b', 3, r2(P.x), r2(player.y), r2(P.z)); rumble(.5, .2, 350);
   }
-  state.abCd = rageOn() ? .9 : C.cd; updateHUD();
+  state.abCd = state.cdMax = rageOn() ? .9 : C.cd; if (NET.moka && !rageOn()) state.uses--; updateHUD();
 }
 function useSpecial() {
   if (state.dead > 0 || state.stun > 0 || NET.moka && mkTruce()) return; if (hero.ch === 6 && state.spT > 0) { if (tac.open) { endSpecial(); sfx('hangup'); updateHUD(); } return; }
@@ -3184,11 +3190,11 @@ function stepAbilities(dt) {
 function clearAbilities() { clearDuo(); for (const o of dirs) { o.t = 0; o.e.style.opacity = 0; } endSpecial(); for (const m of fogCores) m.visible = false; fogIn.visible = false; for (const q of mines) q.on = q.m.visible = false; for (const o of [myRotor, bottleView, plateView, cardView, vapeView, micView, ...earViews]) o.visible = false; for (const q of songNotes) q.m.visible = false; state.deaf = state.warpT = 0; hero.micK = hero.earK = 0; $('songfx').classList.remove('on'); state.dazT = state.moonT = hero.eyeK = 0; for (const m of eyeViews) m.visible = false; gunView.visible = beltView.visible = false; dropGuns(); closeTac(); for (const q of strikes) q.on = q.m.visible = false; for (const f of fumes) f.s.visible = false; state.vapeT = state.puffT = state.callT = 0; $('gasfx').classList.remove('on'); $('goldfx').classList.remove('on'); state.rushT = state.scratchT = 0; for (const b of blobs) b.alive = b.m.visible = false; for (const q of pools) { q.t = 0; q.m.visible = false; } for (const s of snacks) { s.t = 1; s.m.visible = false; } for (const s of stunIcons) s.visible = false; for (const o of [cannonView, phone, ...fists, picci]) o.visible = false; $('stunfx').classList.remove('on'); }
 let abKey = '';
 function drawAbil() {
-  const C = CHARS[hero.ch], rdy = state.abCd <= 0, act = state.spT > 0, full = state.charge >= 100;
-  let a = rdy ? 'Ready' : Math.ceil(state.abCd) + ' s', b = act ? (state.pol ? state.pol + ' left' : Math.ceil(state.spT) + ' s' + (hero.ch === 2 ? ', ' + Math.max(0, Math.ceil(hero.picHp)) + ' hp' : hero.ch === TANIA ? ', ' + Math.round(state.saved || 0) + ' saved' : '')) : full ? 'Ready' : Math.floor(state.charge) + '%';
-  $('abA').style.setProperty('--f', rdy ? 1 : 1 - state.abCd / C.cd); $('abB').style.setProperty('--f', act ? state.spT / C.time : state.charge / 100);
+  const C = CHARS[hero.ch], lim = NET.moka && !rageOn(), out = lim && state.uses <= 0, rdy = state.abCd <= 0 && !out, act = state.spT > 0, full = state.charge >= 100;   // in La Moka the basic ability also runs out
+  let a = out ? 'Used up' : !rdy ? Math.ceil(state.abCd) + ' s' : lim ? state.uses + ' left' : 'Ready', b = act ? (state.pol ? state.pol + ' left' : Math.ceil(state.spT) + ' s' + (hero.ch === 2 ? ', ' + Math.max(0, Math.ceil(hero.picHp)) + ' hp' : hero.ch === TANIA ? ', ' + Math.round(state.saved || 0) + ' saved' : '')) : full ? 'Ready' : Math.floor(state.charge) + '%';
+  $('abA').style.setProperty('--f', out ? 0 : rdy ? 1 : Math.max(0, 1 - state.abCd / (state.cdMax || C.cd))); $('abB').style.setProperty('--f', act ? state.spT / C.time : state.charge / 100);
   if (state.scratchT > .6) b = 'Scratching';
-  const k = [hero.ch, a, b, rdy, act, full].join(); if (k === abKey) return; abKey = k; $('abAn').textContent = C.base; $('abAs').textContent = a; $('abBn').textContent = C.special; $('abBs').textContent = b; $('abA').classList.toggle('ready', rdy); $('abB').classList.toggle('ready', full || act);
+  const k = [hero.ch, a, b, rdy, act, full].join(); if (k === abKey) return; abKey = k; $('abAn').textContent = C.base; $('abAs').textContent = a; $('abBn').textContent = C.special; $('abBs').textContent = b; $('abA').classList.toggle('ready', rdy); $('abA').classList.toggle('spent', out); $('abB').classList.toggle('ready', full || act);
 }
 
 // ---- choosing: portraits are photographed from the real models
@@ -3204,7 +3210,7 @@ function takePortraits() {
   }
   renderer.setRenderTarget(null); renderer.setClearColor(cc0, ca); rt.dispose(); drawChars();
 }
-function pickChar(i) { if (i === hero.ch || NET.moka && MK.ph > 1) return; endSpecial(); state.rushT = state.scratchT = state.vapeT = state.puffT = 0; hero.ch = i; state.charge = 0; state.abCd = CHARS[i].cd; abKey = ''; try { localStorage.setItem('duskyard-char', String(i)); } catch (e) {} drawChars(); drawAbil(); drawLobby(true); NET.sendT = 0; const q = document.querySelector(`[data-char="${i}"]`); if (q) q.focus({ preventScroll: true }); }
+function pickChar(i) { if (i === hero.ch || NET.moka && MK.ph > 1) return; endSpecial(); state.rushT = state.scratchT = state.vapeT = state.puffT = 0; hero.ch = i; state.charge = 0; state.abCd = state.cdMax = NET.moka ? 0 : CHARS[i].cd; if (NET.moka) state.uses = MUSES[i]; abKey = ''; try { localStorage.setItem('duskyard-char', String(i)); } catch (e) {} drawChars(); drawAbil(); drawLobby(true); NET.sendT = 0; const q = document.querySelector(`[data-char="${i}"]`); if (q) q.focus({ preventScroll: true }); }
 
 // ================= Fallout Lane =================
 // A made-up 1950s test town in the desert: two houses facing each other across a short street, about 60 x 40 m of playable
@@ -4274,7 +4280,7 @@ const DM_WIN = 15, NAME_MAX = 16, CHAT_BYTES = 220;
 const PK = ['', 'medkit', 'grenade', 'smoke'];
 // Being seen is checked, not assumed. Everyone lists whose messages reach them; a player missing from someone's list
 // starts sending through a second, named room as well, which every page listens to from the start.
-const NETV = 47, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
+const NETV = 48, SEEN_MS = 2500, tagOf = id => String(id).slice(0, 8);
 const hexs = h => '#' + h.toString(16).padStart(6, '0');
 const num = (v, lo, hi) => typeof v === 'number' && v === v ? Math.max(lo, Math.min(hi, v)) : 0;
 const r2 = v => Math.round(v * 100) / 100;
@@ -4562,7 +4568,7 @@ function botArea(b, x, y, z, r, dmg, fall, code, los) { let n = 0; for (const t 
 function botHit(id, dmg, wp, by) {
   const b = BOT.sims.get(id); if (!b || b.dead > 0 || b.safe > 0 || !(dmg > 0)) return; if (b.ch === 5 && b.spT > 0) return; if (b.ch === 1 && b.spT > 0) dmg *= .5; if (botGun(b)) dmg *= GUN_COVER; if (b.ch === TANIA && b.spT > 0) { b.saved = Math.min(100, (b.saved || 0) + dmg * .65); dmg *= .35; }
   if (NET.moka && (mkTruce() || sameSide(sideOf(by || '?'), b.tm))) return; if (b.arm > 0) { const a = Math.min(b.arm, dmg * ARM_K); b.arm -= a; dmg -= a; }
-  dmgTell(by, id, Math.min(dmg, Math.max(0, b.hp))); b.hp -= dmg; b.quiet = 0; const f = botFoes(b).find(t => t.id === by); if (f && !b.los) { b.last = { x: f.pos.x, z: f.pos.z, y: f.y }; b.look = 1; b.thinkT = 0; }
+  dmgTell(by, id, Math.min(dmg, Math.max(0, b.hp))); b.hp -= dmg; b.quiet = 0; const f = botFoes(b).find(t => t.id === by); if (f && !b.los) { b.last = { x: f.pos.x, z: f.pos.z, y: f.y }; b.lastT = gameT; botHazy(b); b.look = 1; b.thinkT = 0; }
   if (wp === AB + 3 && b.hp > 0 && !(b.ch === 3 && b.spT > 0)) { const g = GUNS[b.wp]; b.mag -= Math.ceil(g.mag / 2); if (b.mag <= 0) { b.reT = g.reload; b.mag = g.mag; } }
   if (b.hp > 0) return;
   b.dead = NET.moka ? 1e6 : 3 + Math.random() * 1.5; b.own = -1; b.arm = b.actT = 0; b.role = null; b.d++; b.spT = b.pol = b.rush = b.vape = b.rotor = b.dash = 0; b.acc.clear(); botRead(botOut(b)); botEv(b, 'x', by, wp, r2(b.pos.x), r2(b.y), r2(b.pos.z));
@@ -4580,6 +4586,9 @@ function botSpawn(b) {
   for (let k = 0; k < 24; k++) { const s = SPAWN_NODES[Math.random() * SPAWN_NODES.length | 0], c = s / 3 | 0, X = cc(c % W), Z = cc(c / W | 0); if (NH[s] > 4.5 || NH[s] < -.5) continue; let d = 60; for (const t of foes) d = Math.min(d, Math.hypot(t.pos.x - X, t.pos.z - Z)); if (d > bd) { bd = d; x = X; z = Z; y = NH[s]; } }
   Object.assign(b, { y, vy: 0, hp: 100, dead: 0, safe: 1.6, stun: 0, tgt: null, los: false, seeT: 0, path: null, way: null, last: null, meds: 2, quiet: 9, wp: PRIM[Math.random() * PRIM.length | 0], reT: 0, thinkT: 0, look: 0 }); b.pos.x = x; b.pos.z = z; b.yaw = Math.atan2(x - 60, z - 60); b.mag = GUNS[b.wp].mag; column(x, y, z, PCOL[b.col]);
 }
+const botBlind = (b, t) => Math.hypot(t.pos.x - b.pos.x, t.pos.z - b.pos.z, t.y - b.y) > 1.8 && smokeBlocks(b.pos.x, b.y + 1.6, b.pos.z, t.pos.x, t.y + 1.2 - .3 * t.c, t.pos.z);
+// behind smoke a bot only has a rough idea where somebody was, and has to find them again from nothing
+function botHazy(b) { const l = b.last; if (!l || !smokeBlocks(b.pos.x, b.y + 1.6, b.pos.z, l.x, (l.y ?? b.y) + 1.1, l.z)) return; b.seeT = 0; const k = 1.2 + Math.hypot(l.x - b.pos.x, l.z - b.pos.z) * .12; l.x += gauss() * k; l.z += gauss() * k; }
 function botPath(b, x, z, y) {
   buildFlow([[x, z, Math.max(-3, groundUnder(x, z, y, 0))]]); const ci = cellOf(b.pos.x, b.pos.z); b.path = null; b.pi = 0; if (ci < 0) return; let n = ci * 3 + levelOf(ci, b.y);
   if (navDist[n] < 0) { const t = navTarget(b, 1.8); if (t) { b.path = [-1]; b.way = t; } return; }
@@ -4642,16 +4651,16 @@ function botStep(b, dt, mayPath) {
   b.losT -= dt; if (b.losT <= 0) {
     b.losT = .12 + Math.random() * .06; let best = null, bd = 1e9; const near = L.fov;
     for (const t of botFoes(b)) { const dx = t.pos.x - P.x, dz = t.pos.z - P.z, d = Math.hypot(dx, dz, t.y - b.y); if (d > L.view || d > bd) continue; const a = Math.abs(Math.atan2(Math.sin(Math.atan2(-dx, -dz) - b.yaw), Math.cos(Math.atan2(-dx, -dz) - b.yaw))); if (d > 5 && a > near && b.tgt !== t.id) continue; if (d > 1.8 && smokeBlocks(P.x, b.y + 1.6, P.z, t.pos.x, t.y + 1.2 - .3 * t.c, t.pos.z) || !segLOS(P.x, b.y + 1.6, P.z, t.pos.x, t.y + 1.2 - .3 * t.c, t.pos.z)) continue; bd = d * (b.tgt === t.id ? .7 : 1); best = t; }
-    if (best) { if (b.tgt !== best.id) b.seeT = 0; b.tgt = best.id; b.los = true; b.last = { x: best.pos.x, z: best.pos.z, y: best.y }; b.lastT = gameT; if (NET.moka) mkSaw(b.tm, best); } else { if (b.los) b.thinkT = 0; b.los = false; b.seeT = Math.max(0, b.seeT - .2); }
+    if (best) { if (b.tgt !== best.id) b.seeT = 0; b.tgt = best.id; b.los = true; b.last = { x: best.pos.x, z: best.pos.z, y: best.y }; b.lastT = gameT; if (NET.moka) mkSaw(b.tm, best); } else { if (b.los) { b.thinkT = 0; botHazy(b); } b.los = false; b.seeT = Math.max(0, b.seeT - .2); }
   }
-  const t = b.los ? botFoes(b).find(q => q.id === b.tgt) : null; if (!t) b.los = false;
+  let t = b.los ? botFoes(b).find(q => q.id === b.tgt) : null; if (t && botBlind(b, t)) { botHazy(b); b.losT = 0; t = null; } if (!t) b.los = false;   // smoke counts from the very frame it rolls in
   const g = GUNS[b.wp], beer = b.ch === 3 && b.spT > 0; let mx = 0, mz = 0, sp = 5.94 * L.speed * (ogre ? 1.25 : g.move * (botRage(b) ? 1.2 : 1)) * (inPolenta(P.x, b.y, P.z, false, b.tm) ? .45 : 1) * (man ? 0 : 1), want = b.yaw, wp = 0;
   const held = NET.moka && mkTruce(); if (b.stun > 0 || NET.winT > 0 || held) { sp = 0; if (held) { b.actT = 0; b.path = b.way = null; } }
   else if (NET.moka && b.actT > 0 && (!t || b.force)) { sp = 0; }
   else if (t) {
     const dx = t.pos.x - P.x, dz = t.pos.z - P.z, d = Math.max(.1, Math.hypot(dx, dz)), d3 = Math.hypot(d, t.y - b.y), fx = dx / d, fz = dz / d; b.seeT += dt; want = Math.atan2(-dx, -dz); wp = Math.atan2(t.y + 1.15 - .4 * t.c - b.y - 1.6, d); b.pm = null;
     if (man) { if (Math.abs(angTo(want, b.tur.yaw)) > GUN_ARC || d3 < 2.2) b.tur.man = false; b.lost = 0; }
-    if (b.atPic && !ogre && !b.pol && !man) { const m = picOf(t.id), c = m && m.position; if (c && segLOS(P.x, b.y + 1.6, P.z, c.x, c.y, c.z)) { b.pm = m; want = Math.atan2(P.x - c.x, P.z - c.z); wp = Math.atan2(c.y - b.y - 1.6, Math.max(.1, Math.hypot(c.x - P.x, c.z - P.z))); } }
+    if (b.atPic && !ogre && !b.pol && !man) { const m = picOf(t.id), c = m && m.position; if (c && segLOS(P.x, b.y + 1.6, P.z, c.x, c.y, c.z) && !smokeBlocks(P.x, b.y + 1.6, P.z, c.x, c.y, c.z)) { b.pm = m; want = Math.atan2(P.x - c.x, P.z - c.z); wp = Math.atan2(c.y - b.y - 1.6, Math.max(.1, Math.hypot(c.x - P.x, c.z - P.z))); } }
     if (NET.moka && gameT - (b.setT ?? -9) < .7) { b.strafe = 0; b.strT = .1; }
     b.strT -= dt; if (b.strT <= 0) { b.strT = .45 + Math.random() * 1.1; b.strafe = Math.random() < L.strafe ? (Math.random() < .5 ? 1 : -1) : 0; if (!man && (b.lv === 2 && b.ground && Math.random() < .3 || b.lv === 1 && b.ground && Math.random() < .1)) { b.vy = 5.2; b.y += .01; b.ground = false; } }
     const close = ogre || b.rush > 0 || b.vape > 0, keep = close ? 0 : PREF[b.wp], f = d > keep * 1.25 + (close ? .9 : 0) ? 1 : d < keep * .55 ? -.8 : 0; mx = fx * f - fz * b.strafe * (close ? .2 : .8); mz = fz * f + fx * b.strafe * (close ? .2 : .8); if (!close) sp *= .8;
@@ -4981,7 +4990,7 @@ const PH = { buy: 1, play: 2, set: 3, end: 4, over: 5 }, T_BUY = 18, T_FIRST = 2
 const MK_R = 15;   // how far the blast reaches
 const PRICE = { 'AK-47': 27, 'Twin SMGs': 16, 'Auto Shotgun': 18, 'Sniper': 40, 'Minigun': 34, 'Heavy Rifle': 29, 'Burst Rifle': 21, 'Pistol': 0, 'Deagle': 8, 'Machine Pistol': 5 };
 const priceOf = i => PRICE[GUNS[i].name] ?? 20, CASH0 = 8, CASH_MAX = 90, PAY = { win: 30, lose: [19, 24, 29], kill: 2, job: 3 };
-const EXTRA = { armL: { n: 'Light vest', d: '25 armour', p: 4, v: 25 }, armF: { n: 'Full vest', d: '50 armour', p: 10, v: 50 }, med: { n: 'Medkit', d: '+35 health, one use', p: 3 } };
+const EXTRA = { armL: { n: 'Light vest', d: '25 armour', p: 4, v: 25 }, armF: { n: 'Full vest', d: '50 armour', p: 10, v: 50 }, med: { n: 'Medkit', d: '+35 health, one use', p: 3, k: 'med' }, smoke: { n: 'Smoke bomb', d: 'Hides you for 12 s', p: 3, k: 'smoke' } };
 const MUSES = [2, 1, 2, 2, 1, 1, 1, 2, 1, 2, 1];   // basic abilities a round, by character
 const MK = { rd: 0, ph: 0, left: 0, sc: [0, 0], atk: 0, car: '', at: null, site: -1, why: '', win: -1, streak: [0, 0], size: 4, cash: CASH0, own: -1, sec: SECO[0], paid: {}, actT: 0, act: '', cool: 0, dead: 0, seeing: '', specN: 0, T: 0, intel: [new Map(), new Map()], plan: null, fixer: '', press: [0, 0], alarm: [0, 0], beep: 0, horn: 6, noPick: '', noPickT: 0, lastAt: null };
 const WHY = ['', 'kill', 'time', 'boom', 'defuse'];
@@ -5000,13 +5009,13 @@ const mkWho = id => mkAll().find(q => q.id === id), mkName = q => q.me ? 'You' :
 // ---- joining, leaving, staying in step
 function mkJoin(eld) {
   const a = eld && Array.isArray(eld.mk) ? eld.mk : null, teams = lbTeams(); Object.assign(MK, { rd: 0, ph: 0, left: 0, sc: [0, 0], atk: 0, car: '', at: null, site: -1, why: '', win: -1, streak: [0, 0], cash: CASH0, own: -1, sec: SECO[0], paid: {}, actT: 0, act: '', plan: null, fixer: '', dead: 0, lastSite: -1 });
-  NET.tm = teams.get(NET.me) || 0; const late = a && (a[0] > 1 || a[1] > PH.buy);
+  state.smoke = 0; NET.tm = teams.get(NET.me) || 0; const late = a && (a[0] > 1 || a[1] > PH.buy);
   if (late) { const n = [0, 0]; for (const p of people()) n[p.tm]++; if (LB.team < 2) NET.tm = LB.team; else NET.tm = n[1] < n[0] ? 1 : 0; }
   mkHudOn(true); $('loadout').classList.add('shop');
   if (!eld) { const n = [0, 0]; for (const t of teams.values()) n[t]++; MK.size = Math.max(lbSet().size, ...n); NET.lead = true; mkNext(); }
   else { state.dead = 1; state.running = false; if (a) mkRead(a, true); if (MK.ph > PH.buy) { player.hp = 0; showBanner('La Moka', 'You come in with the next round'); } }
 }
-function mkLeave() { mkHudOn(false); $('loadout').classList.remove('shop'); MK.ph = 0; for (const m of [mokaProp, mokaBack]) m.visible = false; $('mkEnd').hidden = true; document.body.classList.remove('moka', 'down'); }
+function mkLeave() { mkHudOn(false); $('loadout').classList.remove('shop'); MK.ph = 0; for (const m of [mokaProp, mokaBack]) m.visible = false; $('mkEnd').hidden = true; for (const q of smokeCans) q.on = q.m.visible = false; document.body.classList.remove('moka', 'down'); }
 const mkOut = () => [MK.rd, MK.ph, Math.round(MK.left * 10), MK.sc[0], MK.sc[1], MK.atk, MK.car, MK.at ? MK.at.map(v => Math.round(v * 100)) : 0, MK.site, WHY.indexOf(MK.why), MK.win, MK.size, MK.streak[0], MK.streak[1]];
 function mkRead(a, first) {
   const was = [MK.rd, MK.ph], left = num(a[2], 0, 999) / 10; MK.sc = [num(a[3], 0, 99) | 0, num(a[4], 0, 99) | 0]; MK.atk = num(a[5], 0, 1) | 0; MK.car = typeof a[6] === 'string' ? a[6] : ''; MK.at = Array.isArray(a[7]) ? a[7].slice(0, 3).map(v => num(v, -1000, 12000) / 100) : null; MK.site = num(a[8], -1, 1) | 0; MK.why = WHY[num(a[9], 0, 4) | 0]; MK.win = num(a[10], -1, 1) | 0; MK.size = num(a[11], 2, 5) | 0; MK.streak = [num(a[12], 0, 9) | 0, num(a[13], 0, 9) | 0];
@@ -5017,8 +5026,8 @@ function mkEnter(ph, first) {
   MK.ph = ph; MK.T = 0; MK.actT = 0; MK.act = ''; NET.sendT = 0; const mine = mkAtk();
   if (ph === PH.buy) {
     NET.round = MK.rd; if (MK.rd === 1 || MK.rd === MK_HALF + 1) { MK.cash = CASH0; MK.own = -1; MK.sec = SECO[0]; state.charge = 0; } else if (state.dead > 0) { MK.own = -1; MK.sec = SECO[0]; }
-    if (MK.rd === MK_HALF * 2 + 1) MK.cash = Math.max(MK.cash, 50); MK.paid = {}; const arm = state.dead > 0 || MK.rd === 1 || MK.rd === MK_HALF + 1 ? 0 : state.arm, med = state.dead > 0 || MK.rd === 1 || MK.rd === MK_HALF + 1 ? 0 : state.med;
-    const ch = state.charge; mkPlace(); state.charge = ch; state.arm = arm; state.med = med; state.uses = MUSES[hero.ch]; for (const t of MK.intel) t.clear(); $('mkEnd').hidden = true; updateHUD();
+    if (MK.rd === MK_HALF * 2 + 1) MK.cash = Math.max(MK.cash, 50); MK.paid = {}; const arm = state.dead > 0 || MK.rd === 1 || MK.rd === MK_HALF + 1 ? 0 : state.arm, med = state.dead > 0 || MK.rd === 1 || MK.rd === MK_HALF + 1 ? 0 : state.med, smk = state.dead > 0 || MK.rd === 1 || MK.rd === MK_HALF + 1 ? 0 : state.smoke;
+    const ch = state.charge; mkPlace(); state.charge = ch; state.arm = arm; state.med = med; state.smoke = smk; state.uses = MUSES[hero.ch]; for (const t of MK.intel) t.clear(); $('mkEnd').hidden = true; updateHUD();
     mkShop(true); showBanner(mine ? 'You attack' : 'You defend', MK.rd === MK_HALF + 1 ? 'Sides have swapped' : MK.rd === MK_HALF * 2 + 1 ? 'Last round: winner takes it all' : `Round ${MK.rd}`);
   } else if (ph === PH.play) {
     dmgClear(); if (load.open) { closeLoadout(); pauseCard(); ui.overlay.classList.remove('hidden'); if (pad.mode === 'pad') startWithPad(); else requestLock(); }
@@ -5034,7 +5043,7 @@ function mkEnter(ph, first) {
 // where I stand at the start of a round
 function mkPlace() {
   const D = mkMap(), q = mkAtk() ? D.atk : D.def, L = mkAll().filter(o => o.tm === NET.tm && !o.bot).map(o => o.id).sort(), [x, z] = q.spots[Math.max(0, L.indexOf(NET.me)) % q.spots.length];
-  resetGame(); player.pos.x = x; player.pos.z = z; player.y = state.camY = q.y; player.yaw = q.yaw; player.pitch = 0; player.vy = 0; state.dead = state.safe = 0; NET.lastBy = ''; NET.px = x; NET.pz = z;
+  for (const q of smokeCans) q.on = q.m.visible = false; resetGame(); player.pos.x = x; player.pos.z = z; player.y = state.camY = q.y; player.yaw = q.yaw; player.pitch = 0; player.vy = 0; state.dead = state.safe = 0; NET.lastBy = ''; NET.px = x; NET.pz = z;
 }
 const mkArms = () => MK.own >= 0 ? [MK.own, MK.sec, KNIFE] : [MK.sec, KNIFE];
 const mkMay = () => { if (mkTruce()) { state.note = MK.ph === PH.buy ? 'Wait for the start' : ''; state.noteT = 1; return false; } if (state.uses <= 0 && !rageOn()) { state.note = 'Used up for this round'; state.noteT = 1.2; return false; } return true; };
@@ -5064,7 +5073,8 @@ function mkRef(dt) {
 }
 // moments that travel: 1 on the stove, 2 gas off, 4 moka thrown down, 5 someone starts a job, 6 stops
 function mkEvent(p, a) {
-  const k = a[2]; if (k === 5) { p.act = a[3] === 2 ? 2 : 1; p.actAt = gameT; sfx('valve', 0, _na.set(p.pos.x, p.y + .6, p.pos.z)); } else if (k === 6) p.act = 0;
+  const k = a[2]; if (k === 7) { const o = [3, 4, 5].map(i => num(a[i], -50, 200)), v = new THREE.Vector3(...[6, 7, 8].map(i => num(a[i], -40, 40))).clampLength(0, 26); lobSmoke(o, v, NET.lead && p.bot ? p.id : ''); return; } if (k === 8) { smokePop(num(a[3], 2, 118), num(a[4], -5, 30), num(a[5], 2, 118)); return; }
+  if (k === 5) { p.act = a[3] === 2 ? 2 : 1; p.actAt = gameT; sfx('valve', 0, _na.set(p.pos.x, p.y + .6, p.pos.z)); } else if (k === 6) p.act = 0;
   if (!NET.lead || p.bot) { if (k < 5) p.act = 0; return; }
   if (k === 1 && MK.ph === PH.play && MK.car === p.id) { const x = num(a[3], 2, 118), y = num(a[4], -5, 30), z = num(a[5], 2, 118), s = siteAt(x, z, y); if (s >= 0) mkPlanted(x, y, z, s); }
   else if (k === 2 && MK.ph === PH.set && p.tm !== MK.atk && !p.dead && Math.hypot(p.nx - MK.at[0], p.nz - MK.at[2]) < 4) mkEnd(1 - MK.atk, 'defuse');
@@ -5082,7 +5092,7 @@ function mkThrow() {
   if (NET.lead) { MK.at = [x, y, z]; MK.car = ''; MK.noPick = NET.me; MK.noPickT = 2; NET.sendT = 0; } else { MK.car = ''; MK.at = [x, y, z]; ev('Y', 4, x, y, z); } sfx('throw');
 }
 function mkFrame(dt) {   // inside the frame, after moving
-  MK.cool = Math.max(0, MK.cool - dt); if (MK.cdWas !== undefined && state.abCd > MK.cdWas + .4 && !rageOn()) state.uses--; MK.cdWas = state.abCd;
+  MK.cool = Math.max(0, MK.cool - dt);
   if (MK.ph === PH.buy && state.dead <= 0) { const [a, b, c, d] = mkZone(NET.tm), P = player.pos, x = Math.max(a + .4, Math.min(c - .4, P.x)), z = Math.max(b + .4, Math.min(d - .4, P.z)); if (x !== P.x || z !== P.z) { P.x = x; P.z = z; state.note = `Starts in ${Math.ceil(MK.left)}`; state.noteT = .3; } state.warpT = Math.max(state.warpT || 0, .06); }
   const can = mkCan(), on = can && (keys.KeyE || pad.use) && !chatUI.open;
   if (!on) { if (MK.actT > 0) ev('Y', 6); MK.actT = 0; MK.act = can; return; }
@@ -5098,12 +5108,30 @@ function mkBoom() {
   if (NET.lead) for (const b of BOT.sims.values()) { const q = hurt(0, Math.hypot(b.pos.x - x, (b.y - y) * .7, b.pos.z - z)); if (q > 1 && b.dead <= 0) botHit(b.id, q, AB + 13, ''); } MK.ph = w;
 }
 
+// ---- smoke bombs: bought before the round, thrown in an arc, they burst where they land. Whoever threw one says where that was
+const SMOKE_T = 12, smokeCans = Array.from({ length: 6 }, () => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .23, 10), new THREE.MeshStandardMaterial({ color: 0xaeb8c0, roughness: .4, metalness: .5 })), b = new THREE.Mesh(new THREE.CylinderGeometry(.078, .078, .06, 10), new THREE.MeshStandardMaterial({ color: 0xff7a2a, roughness: .6 })); c.add(b); c.visible = false; scene.add(c); return { m: c, v: new THREE.Vector3(), on: false, t: 0, by: '' }; });
+function lobSmoke(o, v, by) { const q = smokeCans.find(q => !q.on) || smokeCans[0]; q.on = q.m.visible = true; q.m.position.set(...o); q.v.copy(v); q.t = 0; q.by = by; sfx('throw', 0, q.m.position); }   // by: 'me', one of the bots I run, or '' when somebody else decides where it bursts
+function smokePop(x, y, z) { const q = smokeCans.filter(q => q.on && !q.by).sort((a, b) => Math.hypot(a.m.position.x - x, a.m.position.z - z) - Math.hypot(b.m.position.x - x, b.m.position.z - z))[0]; if (q) q.on = q.m.visible = false; const c = popSmoke({ x, y: y + .3, z }); c.thick = true; c.life = SMOKE_T; }
+function mkSmoke() {
+  if (MK.ph !== PH.play && MK.ph !== PH.set || state.dead > 0 || state.stun > 0 || gunner() || MK.actT > 0 || MK.cool > 0) return; if (!(state.smoke > 0)) { sfx('click'); state.note = 'No smoke bombs'; state.noteT = 1; return; }
+  state.smoke--; MK.cool = .5; state.throwAnim = .35; state.healT = 0; aimDir(0, _dir); const o = spawnPoint(_dir, .5), v = _dir.clone().multiplyScalar(15); v.y += 3.2; const a = [o.x, o.y - .1, o.z, v.x, v.y, v.z].map(r2); lobSmoke(a.slice(0, 3), v, 'me'); ev('Y', 7, ...a); rumble(.3, .3, 100); updateHUD();
+}
+function botSmoke(b, x, y, z) { const P = b.pos, dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz), T = Math.max(.35, Math.min(1.15, d / 12)); b.smk--; botEv(b, 'Y', 7, ...[P.x + dx / (d || 1) * .4, b.y + 1.5, P.z + dz / (d || 1) * .4, dx / T, (y + .1 - b.y - 1.5) / T + 7.5 * T, dz / T].map(r2)); }
+function stepSmoke(dt) {
+  for (const q of smokeCans) {
+    if (!q.on) continue; q.t += dt; const p = q.m.position, v = q.v; v.y -= 15 * dt; q.m.rotation.x += dt * 11; q.m.rotation.z += dt * 5; const nx = p.x + v.x * dt, nz = p.z + v.z * dt; if (solidPoint(nx, p.y, p.z)) v.x *= -.35; else p.x = nx; if (solidPoint(p.x, p.y, nz)) v.z *= -.35; else p.z = nz; const ny = p.y + v.y * dt; let down = false;
+    if (v.y < 0 && solidPoint(p.x, ny - .1, p.z)) { down = true; v.y *= -.2; v.x *= .4; v.z *= .4; } else if (v.y > 0 && solidPoint(p.x, ny + .1, p.z)) v.y = 0; else p.y = ny;
+    if (!q.by) { if (q.t > 4) q.on = q.m.visible = false; continue; } if (!down && q.t < 2.6) continue;
+    const g = groundUnder(p.x, p.z, p.y + .3, 0), a = [p.x, g > -4 ? g : p.y, p.z].map(r2); q.on = q.m.visible = false; if (q.by === 'me') { smokePop(...a); ev('Y', 8, ...a); } else { const b = BOT.sims.get(q.by); if (b) botEv(b, 'Y', 8, ...a); else { smokePop(...a); } }
+  }
+}
+
 // ---- every frame, after everyone has moved
 function mkTick(dt) {
   MK.T += dt; MK.left = Math.max(0, MK.left - dt); if (state.dead > 0) MK.dead += dt;
   if (NET.lead) mkRef(dt); else { const el = people().sort(elder)[0]; if (el && el.fresh && Array.isArray(el.mk)) mkRead(el.mk); }
   if (!NET.moka) return; if (MK.ph === PH.over && MK.left <= 0) { mainMenu(); return; }
-  mkLook(); mkLook(); mkProps(dt); mkNoise(dt); mkHud(dt);
+  mkLook(); mkLook(); stepSmoke(dt); mkProps(dt); mkNoise(dt); mkHud(dt);
 }
 // who can see whom: a couple of pairs a frame is plenty, and the whole team shares what one of them sees
 const mkSaw = (tm, t) => { const q = t.pos || t; MK.intel[tm].set(t.id, { x: q.x, z: q.z, y: t.y, t: gameT }); };
@@ -5203,7 +5231,7 @@ function mkBotsReady(late) {
   for (const t of [0, 1]) {
     const q = t === MK.atk ? D.atk : D.def, people_ = mkAll().filter(o => o.tm === t && !o.bot).length; [...BOT.sims.values()].filter(b => b.tm === t).forEach((b, i) => {
       if (late && b.ready === MK.rd) return; b.ready = MK.rd;
-      if (fresh) { b.cash = CASH0; b.charge = 0; } else if (MK.rd === MK_HALF * 2 + 1) b.cash = Math.max(50, b.cash); if (fresh || b.dead > 0) { b.own = -1; b.sec = SECO[0]; b.arm = 0; } mkBotBuy(b); const [x, z] = q.spots[(people_ + i) % q.spots.length];
+      if (fresh) { b.cash = CASH0; b.charge = 0; } else if (MK.rd === MK_HALF * 2 + 1) b.cash = Math.max(50, b.cash); if (fresh || b.dead > 0) { b.own = -1; b.sec = SECO[0]; b.arm = b.smk = 0; } mkBotBuy(b); const [x, z] = q.spots[(people_ + i) % q.spots.length];
       Object.assign(b, { y: q.y, vy: 0, hp: 100, dead: 0, safe: 0, stun: 0, deaf: 0, daz: 0, tgt: null, los: false, seeT: 0, path: null, way: null, last: null, lastT: -9, meds: b.lv ? 1 : 0, quiet: 9, reT: 0, thinkT: 0, look: 0, spT: 0, pol: 0, rush: 0, vape: 0, rotor: 0, dash: 0, cd: 1 + Math.random() * 2, yaw: q.yaw, pitch: 0, uses: MUSES[b.ch], role: null, acting: '', actT: 0, gkey: '', fails: 0, wp: b.own >= 0 ? b.own : b.sec }); b.pos.x = x; b.pos.z = z; b.mag = GUNS[b.wp].mag; b.acc.clear(); botRead(botOut(b));
     });
   }
@@ -5212,6 +5240,7 @@ function mkBotBuy(b) {   // full buy when it can, save when it can't, a cheap we
   const can = PRIM.filter(i => priceOf(i) <= b.cash && (b.lv > 1 || GUNS[i].name !== 'Sniper')), rich = b.cash >= 27, pay = v => { b.cash -= v; };
   if (b.own < 0) { const list = rich ? can.filter(i => priceOf(i) >= 21 || Math.random() < .25) : b.cash >= 20 || MK.streak[b.tm] === 0 && b.cash >= 16 ? can : []; const i = list.length ? list.reduce((a, c) => priceOf(c) * (.5 + Math.random()) > a[1] ? [c, priceOf(c) * (.5 + Math.random())] : a, [list[0], 0])[0] : -1; if (i >= 0) { b.own = i; pay(priceOf(i)); } }
   if (b.own < 0 && b.sec === SECO[0] && b.cash >= 8 && Math.random() < .6) { b.sec = SECO.find(i => GUNS[i].name === (b.cash >= 12 ? 'Deagle' : Math.random() < .5 ? 'Deagle' : 'Machine Pistol')) ?? b.sec; pay(priceOf(b.sec)); }
+  if (b.lv && !(b.smk > 0) && b.cash >= (b.own >= 0 ? 3 : 20) && Math.random() < [0, .55, .8][b.lv]) { b.smk = 1; pay(3); }
   if (b.arm < 50 && b.cash >= (b.own >= 0 ? 10 : 24)) { b.arm = 50; pay(10); } else if (b.arm < 25 && b.cash >= (b.own >= 0 ? 4 : 8)) { b.arm = 25; pay(4); }
 }
 
@@ -5286,12 +5315,13 @@ function mkActs(dt) {
 function mkBrain(b, dt, mayPath, L) {
   const P = b.pos, r = b.role; if (!r || !r.at) return { yaw: b.yaw };
   b.earT = (b.earT || 0) - dt; if (b.earT <= 0) {   // running feet close by
-    b.earT = .3; const ear = [0, 9, 14][b.lv]; for (const t of botFoes(b)) { const d = Math.hypot(t.pos.x - P.x, t.pos.z - P.z); if (t.v > 5 && !(t.c > .5) && d < ear && Math.abs(t.y - b.y) < 3) { b.heard = { x: t.pos.x, z: t.pos.z, t: gameT }; break; } }
+    b.earT = .3; const ear = [0, 9, 14][b.lv]; for (const t of botFoes(b)) { const d = Math.hypot(t.pos.x - P.x, t.pos.z - P.z); if (t.v > 5 && !(t.c > .5) && d < ear && Math.abs(t.y - b.y) < 3) { const q = botBlind(b, t) ? 2 : .4; b.heard = { x: t.pos.x + gauss() * q, z: t.pos.z + gauss() * q, t: gameT }; break; } }
   }
   const lost = b.last && gameT - b.lastT < 2.6, busy = ['plant', 'defuse', 'flee', 'fetch'].includes(r.k), look = q => ({ yaw: Math.atan2(P.x - q.x, P.z - q.z) });
   if (b.lostAt !== b.lastT) { b.lostAt = b.lastT; b.chase = !busy && Math.random() < (b.tm === MK.atk ? [.3, .45, .5] : [.35, .2, .12])[b.lv] && b.hp > 35; }
   let g = r.at, key = r.key; if (lost && !busy) { const d = Math.hypot(b.last.x - P.x, b.last.z - P.z); if (b.chase && d > 2.4 && d < 15) { g = b.last; key = 'chase' + Math.round(b.last.x) + ',' + Math.round(b.last.z); } else if (!b.chase || d >= 15) return look(b.last); }   // keep the gun on the corner they went round, or go after them
   if (r.wait > gameT) return { yaw: b.yaw };
+  if (b.smk > 0 && !r.smk && r.k === 'push' && MK.plan) { const q = mkMap().sites[MK.plan.site], D = mkMap().def, sx = (q.x0 + q.x1) / 2, sz = (q.z0 + q.z1) / 2, l = Math.hypot(D.x - sx, D.z - sz) || 1, x = sx + (D.x - sx) / l * 4.5, z = sz + (D.z - sz) / l * 4.5, d = Math.hypot(x - P.x, z - P.z); if (d > 7 && d < 19 && Math.abs(q.y - b.y) < 1.5 && segLOS(P.x, b.y + 2.4, P.z, x, q.y + 1.8, z)) { r.smk = true; if (Math.random() < .6) botSmoke(b, x, q.y, z); } }   // blind whoever is holding the stove from the back
   const d = Math.hypot(g.x - P.x, g.z - P.z), dy = Math.abs(g.y - b.y), there = r.k === 'defuse' ? 1.7 : r.k === 'fetch' ? .5 : 1.05;
   if (d < there && dy < 1.25) {
     b.path = b.way = null; b.fails = 0; b.setT = gameT;
@@ -5307,7 +5337,7 @@ function mkBrain(b, dt, mayPath, L) {
   if (b.path && b.path[0] !== -1 && b.pi >= b.path.length - 1 && d < 3.2 && dy < 1.25 && walkEnd(P.x, P.z, b.y, g.x, g.z, 1.8) === walkEnd(P.x, P.z, b.y, g.x, g.z, 1.8)) { b.path = [-1]; b.way = { x: g.x, z: g.z }; b.stepT = 9; }   // the last stretch, off the grid
   return null;
 }
-function mkSmokeOut(b) { if (b.ch === 4 && b.uses > 0 && b.lv) { b.uses--; botEv(b, 'b', 3, r2(b.pos.x), r2(b.y), r2(b.pos.z)); } }   // Pasquy hides the job in his own cloud
+function mkSmokeOut(b) { if (b.smk > 0) { const q = botList(b.tm === MK.atk ? MK.atk : 1 - MK.atk).length; if (q && !smokeBlocks(b.pos.x, b.y + 1, b.pos.z, b.pos.x, b.y + 1.2, b.pos.z)) { const a = Math.random() * 6.3; botSmoke(b, b.pos.x + Math.cos(a) * .8, b.y, b.pos.z + Math.sin(a) * .8); } return; } if (b.ch === 4 && b.uses > 0 && b.lv) { b.uses--; botEv(b, 'b', 3, r2(b.pos.x), r2(b.y), r2(b.pos.z)); } }   // Pasquy hides the job in his own cloud
 
 // ================= La Moka on screen =================
 const MOKA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.300 1h2.400v1.500l3.800 1.300-1.300 7H7.500L6 6 3.600 4.600 10.300 2.500zM7.700 11.800h7.600L18 22.500H5zM17.400 4.300h4.100v8.200h-2V6.300h-2.500z"/></svg>';
@@ -5354,19 +5384,19 @@ function mkShop(force) {   // false when the shop is shut
 }
 const mkHas = i => GUNS[i].slot === 'a' ? MK.own === i : MK.sec === i, mkBack = slot => MK.paid[slot] || 0;   // what you get back for something bought this round
 function mkPrices() {
-  drawReport(); const t = Math.ceil(MK.left), mine = mkAtk(), k = [MK.cash, MK.own, MK.sec, t, state.arm, state.med, Object.values(MK.paid).join(), MK.rd].join('|'); if (k === MK.lk) return; MK.lk = k;
+  drawReport(); const t = Math.ceil(MK.left), mine = mkAtk(), k = [MK.cash, MK.own, MK.sec, t, state.arm, state.med, state.smoke, Object.values(MK.paid).join(), MK.rd].join('|'); if (k === MK.lk) return; MK.lk = k;
   document.querySelectorAll('#loadout .gun').forEach(b => { const i = +b.dataset.gun, p = priceOf(i), on = mkHas(i), can = on || MK.cash + mkBack(b.dataset.slot) >= p; b.setAttribute('aria-pressed', on); b.classList.toggle('poor', !can); b.querySelector('.price').textContent = on ? MK.paid[b.dataset.slot] !== undefined && p ? 'Bought' : 'Yours' : p || 'Free'; });
-  const X = $('loX'); X.hidden = false; X.querySelectorAll('[data-x]').forEach(b => { const e = EXTRA[b.dataset.x], on = e.v ? state.arm >= e.v : state.med >= 2; b.disabled = on || MK.cash < e.p; b.classList.toggle('have', on); b.querySelector('em').textContent = on ? e.v ? 'On' : 'Full' : e.p; }); $('loMed').textContent = state.med ? `You have ${state.med}` : EXTRA.med.d;
+  const X = $('loX'); X.hidden = false; X.querySelectorAll('[data-x]').forEach(b => { const e = EXTRA[b.dataset.x], on = e.v ? state.arm >= e.v : state[e.k] >= 2; b.disabled = on || MK.cash < e.p; b.classList.toggle('have', on); b.querySelector('em').textContent = on ? e.v ? 'On' : 'Full' : e.p; }); $('loMed').textContent = state.med ? `You have ${state.med}` : EXTRA.med.d; $('loSmoke').textContent = state.smoke ? `You have ${state.smoke}` : EXTRA.smoke.d;
   $('loWho').innerHTML = `<b>${MK.cash}</b> vouchers left. You ${mine ? 'attack' : 'defend'} this round`; $('deploy').disabled = false; $('deploy').textContent = 'Ready'; $('loNote').textContent = `The round starts in ${t} s`;
 }
 function mkBuy(slot, i) {
   if (MK.ph !== PH.buy) return; if (mkHas(i)) { if (!mkBack(slot)) return; MK.cash += mkBack(slot); delete MK.paid[slot]; if (slot === 'a') MK.own = -1; else MK.sec = SECO[0]; } else { const p = priceOf(i), back = mkBack(slot); if (MK.cash + back < p) { sfx('click'); return; } MK.cash += back - p; if (p) MK.paid[slot] = p; else delete MK.paid[slot]; if (slot === 'a') MK.own = i; else MK.sec = i; }
   sfx('swap'); setArms(); state.ammo = GUNS.map(g => g.mag); equip(state.arms[0], true); mkPrices();
 }
-function mkExtra(x) { const e = EXTRA[x]; if (MK.ph !== PH.buy || !e || MK.cash < e.p) { sfx('click'); return; } if (e.v) { if (state.arm >= e.v) return; state.arm = e.v; } else { if (state.med >= 2) return; state.med++; } MK.cash -= e.p; sfx('pick'); updateHUD(); mkPrices(); }
+function mkExtra(x) { const e = EXTRA[x]; if (MK.ph !== PH.buy || !e || MK.cash < e.p) { sfx('click'); return; } if (e.v) { if (state.arm >= e.v) return; state.arm = e.v; } else { if (state[e.k] >= 2) return; state[e.k]++; } MK.cash -= e.p; sfx('pick'); updateHUD(); mkPrices(); }
 function mkQuick() {   // a sensible set for what you can afford
   if (MK.ph !== PH.buy) return; if (MK.own < 0) { const i = [GUNS.findIndex(g => g.name === 'AK-47'), GUNS.findIndex(g => g.name === 'Burst Rifle'), GUNS.findIndex(g => g.name === 'Twin SMGs')].find(i => priceOf(i) <= MK.cash); if (i !== undefined) mkBuy('a', i); else if (MK.sec === SECO[0] && MK.cash >= 8 && MK.cash < 12) { const d = GUNS.findIndex(g => g.name === 'Deagle'); mkBuy('b', d); } }
-  if (state.arm < 50 && MK.cash >= 10) mkExtra('armF'); else if (state.arm < 25 && MK.cash >= 4) mkExtra('armL'); if (state.med < 1 && MK.cash >= 3) mkExtra('med');
+  if (state.arm < 50 && MK.cash >= 10) mkExtra('armF'); else if (state.arm < 25 && MK.cash >= 4) mkExtra('armL'); if (state.med < 1 && MK.cash >= 3) mkExtra('med'); if (state.smoke < 1 && MK.cash >= 3) mkExtra('smoke');
 }
 $('loadout').addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x) mkExtra(x.dataset.x); else if (e.target.closest('#loQuick')) mkQuick(); });
 function mkPadShop(hit) {
@@ -5448,7 +5478,7 @@ document.addEventListener('keydown', e => {
   if (!e.repeat && e.code === 'KeyX') useSpecial();
   if (e.code === 'KeyR') startReload();
   if (e.code === 'KeyE' && !mkCan()) useMedkit();
-  if (NET.moka && !e.repeat) { if (e.code === 'KeyB') mkShop(); if (e.code === 'KeyG') mkThrow(); }
+  if (NET.moka && !e.repeat) { if (e.code === 'KeyB') mkShop(); if (e.code === 'KeyG') mkThrow(); if (e.code === 'KeyQ') mkSmoke(); }
   const wi = KEYS.indexOf(e.code); if (wi >= 0 && wi < state.arms.length) equip(state.arms[wi]); if (!e.repeat && e.code === 'KeyV') toggleKnife();
   if (e.code === 'Space') e.preventDefault();
 });
@@ -5582,8 +5612,8 @@ function menuPlay(fresh) { const before = NET.on; if (fresh) { LB.go++; NET.send
 
 // ---- controls, look speed and sound
 const LOOK = mkEl('label', 'look'); LOOK.innerHTML = '<span>Look speed</span><input id="lookin" type="range" min="-1.5" max="3" step="0.05" value="0"><output id="lookout">1.0×</output><small>Mouse or touchpad. While playing, the comma key slows it and the full stop key speeds it up</small>';
-const KEYS_KB = [['WASD', 'Move'], ['Mouse', 'Look'], ['Click', 'Shoot'], ['Right-click', 'Aim or scope'], ['Space', 'Jump'], ['Shift or C', 'Crouch (hold)'], ['R', 'Reload'], ['1, 2, 3', 'Switch weapon (3 is the knife)'], ['V', 'Knife'], ['F', 'Basic ability'], ['X', 'Special ability'], ['E', 'Use a medkit. In La Moka, hold it to put the moka on or turn off the gas'], ['B', 'La Moka: buy, before the round starts'], ['G', 'La Moka: throw the moka to a teammate'], ['T', 'Chat'], ['M', 'Sound on or off'], ['Esc', 'Menu']];
-const KEYS_PAD = [['Left stick', 'Move'], ['Right stick', 'Look'], ['R2', 'Shoot'], ['L2', 'Aim or scope'], ['✕', 'Jump'], ['R3', 'Crouch (on or off)'], ['□', 'Reload'], ['D-pad ← →', 'Switch weapon'], ['L3', 'Knife'], ['R1', 'Basic ability'], ['L1', 'Special ability'], ['△', 'Use a medkit. In La Moka, hold it to put the moka on or turn off the gas'], ['D-pad ↑', 'La Moka: buy, or throw the moka to a teammate'], ['Options', 'Menu']];
+const KEYS_KB = [['WASD', 'Move'], ['Mouse', 'Look'], ['Click', 'Shoot'], ['Right-click', 'Aim or scope'], ['Space', 'Jump'], ['Shift or C', 'Crouch (hold)'], ['R', 'Reload'], ['1, 2, 3', 'Switch weapon (3 is the knife)'], ['V', 'Knife'], ['F', 'Basic ability'], ['X', 'Special ability'], ['E', 'Use a medkit. In La Moka, hold it to put the moka on or turn off the gas'], ['B', 'La Moka: buy, before the round starts'], ['G', 'La Moka: throw the moka to a teammate'], ['Q', 'La Moka: throw a smoke bomb'], ['T', 'Chat'], ['M', 'Sound on or off'], ['Esc', 'Menu']];
+const KEYS_PAD = [['Left stick', 'Move'], ['Right stick', 'Look'], ['R2', 'Shoot'], ['L2', 'Aim or scope'], ['✕', 'Jump'], ['R3', 'Crouch (on or off)'], ['□', 'Reload'], ['D-pad ← →', 'Switch weapon'], ['L3', 'Knife'], ['R1', 'Basic ability'], ['L1', 'Special ability'], ['△', 'Use a medkit. In La Moka, hold it to put the moka on or turn off the gas'], ['D-pad ↑', 'La Moka: buy, or throw the moka to a teammate'], ['○', 'La Moka: throw a smoke bomb'], ['Options', 'Menu']];
 let helpFrom = null;
 function openHelp() {
   helpFrom = document.activeElement; $('lookhome').append(LOOK); syncLook(); syncSound(); $('help').hidden = false; $('padnote').textContent = pad.connected ? 'Controller connected.' : 'Connect it by USB or Bluetooth, then press any button on it.'; $('help').querySelector('[data-act=closecontrols]').focus({ preventScroll: true });
@@ -5784,7 +5814,7 @@ function explode(p, radius, dmg, selfScale, ghost) {
 // ================= Gadgets =================
 function popSmoke(p, quiet) {
   const c = clouds.reduce((a, b) => (b.life < a.life ? b : a));
-  c.x = p.x; c.z = p.z; c.y = Math.max(-3, surfaceAt(p.x, p.z, p.y, 0.3)); c.r = 0.5; c.life = 11; c.tox = c.ghost = false; c.mat.color.setHex(0x7f9ca4);
+  c.x = p.x; c.z = p.z; c.y = Math.max(-3, surfaceAt(p.x, p.z, p.y, 0.3)); c.r = 0.5; c.life = 11; c.tox = c.ghost = c.thick = false; c.mat.color.setHex(0x7f9ca4);
   for (const pf of c.puffs) {
     const a = Math.random() * Math.PI * 2, d = Math.random();
     pf.ox = Math.cos(a) * d; pf.oz = Math.sin(a) * d; pf.oy = 0.5 + Math.random() * 1.6; pf.k = 0.8 + Math.random() * 0.5;
@@ -5796,9 +5826,10 @@ function popSmoke(p, quiet) {
 function smokeBlocks(ax, ay, az, bx, by, bz) {
   for (const c of clouds) {
     if (c.life <= 0 || c.r < 1.2) continue;
-    const cy = c.y + 1.4, dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz || 1;
-    const t = Math.max(0, Math.min(1, ((c.x - ax) * dx + (cy - ay) * dy + (c.z - az) * dz) / l2));
-    if (Math.hypot(ax + dx * t - c.x, ay + dy * t - cy, az + dz * t - c.z) < c.r * 0.85) return true;
+    // as wide and as high as the cloud looks: squash the height so the cloud is a ball, then see how close the line passes
+    const R = c.r * 1.16, Q = R / (2.9 * Math.min(1, c.r / 4.2)), cy = c.y + FOG_Y, dx = bx - ax, dy = (by - ay) * Q, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz || 1, ey = (ay - cy) * Q;
+    const t = Math.max(0, Math.min(1, ((c.x - ax) * dx - ey * dy + (c.z - az) * dz) / l2));
+    if (Math.hypot(ax + dx * t - c.x, ey + dy * t, az + dz * t - c.z) < R) return true;
   }
   return false;
 }
@@ -6163,7 +6194,7 @@ function keyLabels() { const [a, b] = padKeys(); $('abA').querySelector('kbd').t
 function setMode(m) {
   if (pad.mode === m) return;
   pad.mode = m;
-  ui.gMed.querySelector('kbd').textContent = m === 'pad' ? '△' : 'E';
+  ui.gMed.querySelector('kbd').textContent = m === 'pad' ? '△' : 'E'; ui.gSmoke.querySelector('kbd').textContent = m === 'pad' ? '○' : 'Q';
   keyLabels();
 }
 function onPadChange() { drawLobby(); if (!pad.connected) setMode('mouse'); }
@@ -6218,7 +6249,7 @@ function pollPad(padDt) {
     pad.aim = !!B[6] && (B[6].value > 0.3 || B[6].pressed);
     pad.jump = down(0);
     if (hit(2)) startReload();
-    pad.use = down(3); if (hit(3) && !mkCan()) useMedkit(); if (hit(12)) { if (NET.moka) { if (!mkShop()) mkThrow(); } else useMedkit(); }
+    if (hit(1) && NET.moka) mkSmoke(); pad.use = down(3); if (hit(3) && !mkCan()) useMedkit(); if (hit(12)) { if (NET.moka) { if (!mkShop()) mkThrow(); } else useMedkit(); }
     if (hit(15)) cycleWeapon(1);
     if (hit(14)) cycleWeapon(-1);
     if (hit(5)) useBase(); if (hit(4)) useSpecial(); if (hit(10)) toggleKnife();
@@ -6405,7 +6436,7 @@ function update(dt) {
     c.life -= dt;
     c.r = Math.min(4.2, c.r + dt * 4);
     const fade = Math.min(1, c.life / 2);
-    c.mat.opacity = (c.tox ? 0 : 0.62) * fade;
+    c.mat.opacity = (c.tox || c.thick ? 0 : 0.62) * fade;
     for (const pf of c.puffs) {
       pf.s.position.set(c.x + pf.ox * c.r * 0.7, c.y + pf.oy * (0.6 + c.r / 8), c.z + pf.oz * c.r * 0.7);
       pf.s.scale.setScalar(c.r * 1.25 * pf.k);
