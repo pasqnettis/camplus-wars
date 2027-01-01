@@ -6,7 +6,7 @@ A browser FPS to play with friends, over direct connections between your compute
 
 1. Download [`Camplus Wars.html`](Camplus%20Wars.html) (open it, then use the download button at the top right).
 2. Double-click it. Chrome or Edge work best.
-3. One player presses **Start a game** and sends the five-letter code to the others, who type it and press **Join**.
+3. One player presses **Get a code** and sends the five letters to the others, who type them and press **Join**. Then pick the mode and the map, and press **Play**.
 
 The file always starts the newest version of the game. Keep it: there is nothing to download again by hand.
 
